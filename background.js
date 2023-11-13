@@ -10,6 +10,7 @@ const READER_FILES = [
   'data/names-gfdl.js',
   'reader/words.js',
   'reader/rules.js',
+  'reader/author.js',
   'reader/ai.js',
   'reader/verify.js',
   'reader/score.js',

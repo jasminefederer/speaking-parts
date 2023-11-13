@@ -18,6 +18,10 @@ page ──> find the article ──> read it ──> verify ──> score ─�
 
 1. **find the article** (`page/find.js`). news pages are mostly menus, ads and "most read" boxes. it picks the part of the page with the most paragraph text, collects the paragraphs into one long string, and keeps a map from every character back to the page, so it can draw there later.
 
+   it also notices the author: a byline, an "author" box, page metadata. those bits stay in the text so a box can be drawn on them, but they're marked.
+
+   **set the author aside** (`reader/author.js`). before reading, the author's byline and any "about the author" blurb are blanked out (same length, so positions still line up), so the author can't be mistaken for a source. they're read separately, gendered in the same order of trust as everyone else (text, then first name, then unknown), and counted as their own tally.
+
 2. **read it**. two readers, same output:
    - `reader/ai.js` asks chrome's built-in model (gemini nano, on your machine) to list the people, copying exact words for their gender, their speech, and how they're introduced.
    - `reader/rules.js` does it with plain javascript. it uses a small free library called compromise to spot names, then simple rules: a title in front of a name, a gendered noun next to it, the nearest "she" or "he", a speech verb next to a name or a quote.
@@ -33,7 +37,7 @@ page ──> find the article ──> read it ──> verify ──> score ─�
 
    fewer than two people speaking = solo source, not scored.
 
-5. **draw** (`page/draw.js`). the scan line and the boxes, in a see-through layer over the page. the page itself is never edited.
+5. **draw** (`page/draw.js`). the scan line and the boxes, in a see-through layer over the page. the page itself is never edited. the author gets a box with an inverted "author" label so it can't be read as a speaking part.
 
 6. **remember** (`page/main.js`). one line per article goes into chrome's local storage: the rung and the counts. the popup adds them up into sentences.
 

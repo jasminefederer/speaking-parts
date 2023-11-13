@@ -14,6 +14,7 @@ try { require('../data/names.js') } catch (e) { /* no name list built yet, that'
 try { require('../data/names-gfdl.js') } catch (e) { /* optional second list */ }
 require('../reader/words.js')
 require('../reader/rules.js')
+require('../reader/author.js')
 require('../reader/verify.js')
 require('../reader/score.js')
 const SP = globalThis.SP
@@ -23,9 +24,28 @@ const filter = process.argv[2] || ''
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.txt') && f.includes(filter)).sort()
 
 for (const file of files) {
-  const text = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r/g, '')
-  const reading = SP.readWithRules(text, globalThis.nlp)
-  const verified = SP.verify(reading, text, globalThis.nlp)
+  // in a test file, a paragraph starting "[author] " is a byline or author box
+  // (the real extension finds those from the page's html), and a line starting
+  // "[meta-author] " is a name from the page's metadata. the rest is the article.
+  const raw = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r/g, '')
+  const hints = [], regions = []
+  let text = ''
+  for (const para of raw.split(/\n\n+/)) {
+    const meta = para.match(/^\[meta-author\]\s*(.+)$/m)
+    if (meta) { hints.push(meta[1].trim()); continue }
+    const isAuthor = para.startsWith('[author] ')
+    const body = isAuthor ? para.slice(9) : para
+    if (text) text += '\n\n'
+    if (isAuthor) regions.push({ start: text.length, end: text.length + body.length })
+    text += body
+  }
+  // same steps as page/main.js
+  const known = SP.authorNames(text, regions, hints)
+  const allRegions = SP.mergeRegions([...regions, ...SP.findBios(text, known)])
+  const masked = SP.maskRegions(text, allRegions)
+  const reading = SP.readWithRules(masked, globalThis.nlp)
+  const verified = SP.verify(reading, masked, globalThis.nlp)
+  verified.authors = SP.readAuthors(text, allRegions, hints, globalThis.nlp)
   const s = SP.score(verified)
   const q = (sp) => JSON.stringify(text.slice(sp.start, sp.end))
 
@@ -38,6 +58,10 @@ for (const file of files) {
     if (p.speech.length) console.log('            speech:   ' + p.speech.map(q).join(' '))
     if (p.through.length) console.log('            through someone else: ' + p.through.map(q).join(' '))
     if (p.looks.length) console.log('            looks: ' + p.looks.map(q).join(' '))
+  }
+  for (const a of verified.authors) {
+    const style = { text: 'solid ', name: 'dotted', none: 'dashed' }[a.how]
+    console.log(`   ${style}  ${a.name.padEnd(18)} ${a.gender.padEnd(8)} AUTHOR (${a.source})${a.evidence.length ? '  evidence: ' + a.evidence.map(q).join(' ') : ''}`)
   }
   if (verified.dropped.length) console.log('   dropped: ' + verified.dropped.map((d) => `${d.name}: ${d.why}`).join('; '))
 }

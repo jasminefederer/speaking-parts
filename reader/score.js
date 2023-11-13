@@ -8,6 +8,8 @@
 //
 // if fewer than two people speak, it's a solo source: we still say which rung
 // it reached, but it isn't scored. its speaking parts still go in the total.
+//
+// the author is counted separately (counts.authors) and never changes the rung.
 
 globalThis.SP = globalThis.SP || {}
 
@@ -50,6 +52,7 @@ SP.score = function (verified) {
       words: byGender(people, (p) => p.words),
       through: byGender(people.filter((p) => p.through.length)),
       looks: byGender(people.filter((p) => p.looks.length)),
+      authors: byGender(verified.authors || []),
       how: {
         text: people.filter((p) => p.how === 'text').length,
         name: people.filter((p) => p.how === 'name').length,

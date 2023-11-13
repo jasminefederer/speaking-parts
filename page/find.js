@@ -46,41 +46,104 @@ function skip(el, root) {
   return false
 }
 
+// the bits of the page that belong to the author: a byline, a "written by" box,
+// an author card. they're kept in the text (so a box can be drawn on them) but
+// marked, so the reader never mistakes the author for a source.
+SP.AUTHOR_SEL = '[rel~="author"], [itemprop="author"], [class*="byline" i], [class*="author" i], [id*="byline" i], [id*="author" i], [data-testid*="byline" i], [data-testid*="author" i]'
+SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|promo|share|social|outbrain|taboola)/i
+
+function authorElements(root) {
+  // look in the article and the page section around it, not the whole page
+  const scope = root.closest('main, [role="main"]') || root.parentElement || root
+  const found = []
+  for (const el of scope.querySelectorAll(SP.AUTHOR_SEL)) {
+    const t = el.textContent.trim()
+    if (!t || t.length > 600) continue // empty, or too big to be a byline or a blurb
+    if (!el.getClientRects().length) continue // hidden
+    let bad = false
+    for (let e = el; e && e !== scope; e = e.parentElement) {
+      if (SP.NOT_AUTHOR_NAMES.test((typeof e.className === 'string' ? e.className : '') + ' ' + e.id)) { bad = true; break }
+    }
+    if (!bad) found.push(el)
+  }
+  return found.filter((el) => !found.some((o) => o !== el && o.contains(el))) // outermost only
+}
+
+// author names the page states outright: meta tags, structured data, rel=author
+function authorHints(doc) {
+  const out = []
+  const push = (v) => { if (typeof v === 'string' && v.trim() && !/^https?:/i.test(v.trim())) out.push(v.trim()) }
+  for (const m of doc.querySelectorAll('meta[name="author" i], meta[property="article:author" i], meta[name="parsely-author" i], meta[name="dc.creator" i], meta[name="sailthru.author" i]')) push(m.content)
+
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (node.author) {
+      for (const a of [].concat(node.author)) push(typeof a === 'string' ? a : a && a.name)
+    }
+    if (node['@graph']) walk(node['@graph'])
+  }
+  for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    try { walk(JSON.parse(script.textContent)) } catch (e) { /* not valid json, ignore */ }
+  }
+
+  for (const el of doc.querySelectorAll('[rel~="author"], [itemprop="author"] [itemprop="name"]')) {
+    const t = el.textContent.trim()
+    if (t.length < 60) push(t)
+  }
+  return [...new Set(out)]
+}
+
 SP.findArticle = function (doc) {
   const root = pickRoot(doc)
   if (!root) return null
 
+  const authorEls = authorElements(root)
+
   // the paragraphs, headings and quotes inside it, skipping containers that hold other blocks
   const BLOCKS = 'h1, h2, h3, h4, p, blockquote, li'
+  const authorBlocks = new Set()
   const blocks = [...root.querySelectorAll(BLOCKS)].filter((b) => {
     if (b.querySelector(BLOCKS)) return false
-    if (skip(b, root)) return false
     if (!b.getClientRects().length) return false // hidden
     const t = b.textContent.trim()
     if (!t) return false
-    if (/^by\s/i.test(t) && t.length < 80) return false // a byline
-    return true
+    // a block that is (or sits in) a byline, or is a short "by ..." line, is the author's
+    const inAuthor = authorEls.some((a) => a.contains(b) || (b.contains(a) && t.length <= 200))
+    if (inAuthor || (/^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
+    return !skip(b, root)
   })
+
+  // bylines that aren't inside a paragraph (a span or div) get added after the article
+  const extras = authorEls.filter((a) => a.textContent.trim() && !blocks.some((b) => b.contains(a) || a.contains(b)))
+  for (const a of extras) { blocks.push(a); authorBlocks.add(a) }
 
   let text = ''
   const map = [] // [{node, start}] where each page text node starts in `text`
+  const authorRegions = []
   for (const block of blocks) {
     if (text) text += '\n\n'
+    const isAuthor = authorBlocks.has(block)
+    const blockStart = text.length
     const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT)
     while (walker.nextNode()) {
       const node = walker.currentNode
-      if (skip(node.parentElement, block)) continue
+      if (!isAuthor && skip(node.parentElement, block)) continue
+      if (isAuthor && node.parentElement.closest('script, style, noscript')) continue
       map.push({ node, start: text.length })
       // line breaks inside a paragraph are just html formatting: swap them
       // for spaces (same length, so the positions still line up)
       text += node.nodeValue.replace(/[\n\r\t]/g, ' ')
     }
+    if (isAuthor && text.length > blockStart) authorRegions.push({ start: blockStart, end: text.length })
   }
 
   return {
     root,
     text,
     map,
+    authorRegions, // spans of `text` that belong to the author
+    authorHints: authorHints(doc), // names the page's metadata gives
     url: location.href.split('#')[0],
     host: location.hostname.replace(/^www\./, ''),
     title: doc.title,

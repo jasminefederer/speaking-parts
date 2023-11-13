@@ -6,6 +6,7 @@
 //                        dashed: no idea
 //   orange               introduced through someone else, or by their looks
 //   underline            where they're given words
+//   inverted label       "author": the person who wrote it. not a source.
 //
 // nothing on the page itself is changed. everything is drawn in a separate
 // see-through layer on top (a "shadow dom", so the site's styles can't leak in).
@@ -37,6 +38,7 @@ const CSS = `
   font: 600 9px/1 var(--mono); letter-spacing: .04em; padding: 2px 4px;
   background: var(--c); color: var(--ink); }
 .box.dashed .tag { background: var(--ink); color: var(--c); outline: 1px dashed var(--c); }
+.box.author .tag { background: var(--ink); color: var(--c); outline: 1px solid var(--c); }
 .box.on .tag { animation: tag-in .5s .25s ease-out both; }
 @keyframes tag-in { from { opacity: 0; transform: translateY(4px) scaleX(.4); transform-origin: left; } to { opacity: 1; transform: none; } }
 
@@ -56,6 +58,7 @@ const CSS = `
 .chip.faint { opacity: .45; }
 .chip:hover { opacity: 1; }
 .chip b { font-weight: 400; color: var(--woman); }
+.chip i { font-style: normal; color: #8b8a83; }
 .chip .x { float: right; margin-left: 10px; color: #8b8a83; }
 .chip .x:hover { color: #ecebe4; }
 
@@ -138,6 +141,14 @@ function marksFor(verified) {
     for (const q of p.quotes) marks.push({ ...q, type: 'under', cls: 'quote', c })
     for (const f of p.through) marks.push({ ...f, type: 'box', cls: 'solid flag', c: 'var(--flag)', tag: 'introduced as ' + f.word.toLowerCase() })
     for (const f of p.looks) marks.push({ ...f, type: 'box', cls: 'solid flag', c: 'var(--flag)', tag: 'described by looks' })
+  }
+  // the author: same colours and line styles, but an "author" label that looks
+  // different from a speaking part, because they aren't one
+  for (const a of verified.authors || []) {
+    const c = `var(--${a.gender})`
+    const label = 'author · ' + word[a.gender] + (a.how === 'name' ? '?' : '')
+    a.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: style[a.how] + ' author' + (i ? ' thin' : ''), c, tag: i ? null : label }))
+    for (const e of a.evidence) marks.push({ ...e, type: 'box', cls: (e.kind === 'they' ? 'dashed' : 'solid') + ' thin', c })
   }
   return marks
 }
@@ -254,6 +265,13 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // the small mark in the corner
 // ---------------------------------------------------------------------------
+// "written by: a woman" / "written by: a man?, not gendered"
+function authorLine(authors) {
+  if (!authors.length) return ''
+  const word = { woman: 'a woman', man: 'a man', unknown: 'not gendered' }
+  return 'written by: ' + authors.map((a) => word[a.gender] + (a.how === 'name' ? '?' : '')).join(', ')
+}
+
 SP.chip = function (article, verified, score, quiet) {
   ensureLayer()
   for (const el of [...layer.querySelectorAll('.chip')]) el.remove()
@@ -263,9 +281,11 @@ SP.chip = function (article, verified, score, quiet) {
   chip.className = 'chip'
   const line1 = score.scored ? score.label + (score.pass ? '. pass.' : '.') : 'solo source, not scored.'
   const line2 = `${speakers} speak${speakers === 1 ? 's' : ''}: ${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
-  chip.innerHTML = '<span class="x" title="clear">×</span><b></b><br><span></span>'
+  const by = authorLine(verified.authors || [])
+  chip.innerHTML = '<span class="x" title="clear">×</span><b></b><br><span></span>' + (by ? '<br><i></i>' : '')
   chip.querySelector('b').textContent = line1
   chip.querySelector('b + br + span').textContent = quiet ? line2 + ' · click to see' : line2
+  if (by) chip.querySelector('i').textContent = by
   chip.title = quiet ? 'speaking parts: click to see the reading' : 'speaking parts: click to hide or show the boxes'
   chip.addEventListener('click', (e) => {
     if (e.target.classList.contains('x')) return SP.clear()

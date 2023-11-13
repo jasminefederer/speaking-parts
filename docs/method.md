@@ -50,6 +50,16 @@ each article lands on one rung:
 4. a woman speaks as herself
 5. **two women speak as themselves. pass.**
 
+## 5b. the author (a separate tally, not part of the ladder)
+
+the person who wrote the article is not a source. they never get a speaking part and never move the ladder.
+
+they are counted anyway, because who writes is part of the pattern. found from the page only: the byline, an "about the author" blurb, or the page's own metadata (author tags). gendered in the same order of trust as everyone else: a he/she or title in the blurb (solid box), else the first name (dotted, with a "?"), else unknown (dashed). drawn with an "author" label so it can't be mistaken for a speaking part.
+
+the total keeps its own line for authors, and compares how many women are quoted in articles written by women vs by men.
+
+limits: bylines come in a hundred layouts and some are missed. a metadata-only author has no box because there's nothing on screen to point at. a news agency or desk ("staff", "the associated press") is skipped on purpose. several authors are each counted.
+
 ## 6. solo sources aren't scored
 
 if fewer than two people speak in the article, it's marked "solo source, not scored". no pass, no fail. a short piece quoting one person isn't a crime.

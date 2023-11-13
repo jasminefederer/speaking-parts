@@ -3,6 +3,8 @@
 //   1. find the article text on the page            (find.js)
 //   2. read it: chrome's built-in ai if it can,     (ai.js)
 //      the plain rules if it can't                  (rules.js)
+//      (the author's byline and blurb are set aside first and read     (author.js)
+//      on their own: the author isn't a source, but they are counted)
 //   3. check every claim against the page           (verify.js)
 //   4. put the article on the ladder                (score.js)
 //   5. draw it                                      (draw.js)
@@ -25,16 +27,23 @@ SP.run = async function (opts = {}) {
     return { ok: false }
   }
 
+  // 1b. the author isn't a source. set their byline and blurb aside so the
+  // readers never see them, and read them separately.
+  const known = SP.authorNames(article.text, article.authorRegions, article.authorHints)
+  const regions = SP.mergeRegions([...article.authorRegions, ...SP.findBios(article.text, known)])
+  const body = SP.maskRegions(article.text, regions) // same length, so positions line up
+  const authors = SP.readAuthors(article.text, regions, article.authorHints, nlp)
+
   // 2
   const aiStatus = choice === 'rules' ? 'off' : await SP.ai.status()
   const useAi = aiStatus === 'available'
   if (mode === 'show') SP.startReading(article, useAi ? 'reading · ai' : 'reading · rules')
 
-  const rules = () => SP.readWithRules(article.text, nlp)
+  const rules = () => SP.readWithRules(body, nlp)
   let reading
   if (useAi) {
     try {
-      reading = await SP.ai.read(article.text)
+      reading = await SP.ai.read(body)
     } catch (e) {
       console.warn('[speaking parts] the ai reader failed, using the rules instead:', e)
       reading = rules()
@@ -44,13 +53,14 @@ SP.run = async function (opts = {}) {
   }
 
   // 3 + 4
-  const verified = SP.verify(reading, article.text, nlp)
+  const verified = SP.verify(reading, body, nlp)
+  verified.authors = authors
   const score = SP.score(verified)
 
   // compare mode: run the other reader too, and print where they disagree
   if (choice === 'compare') {
     const other = reading.reader === 'ai' ? rules() : null
-    SP.compare(article.text, verified, other ? SP.verify(other, article.text, nlp) : null, aiStatus)
+    SP.compare(body, verified, other ? SP.verify(other, body, nlp) : null, aiStatus)
   }
 
   // 5
@@ -72,6 +82,7 @@ SP.remember = async function (article, verified, score) {
     title: article.title,
     at: new Date().toISOString(),
     reader: verified.reader,
+    authors: (verified.authors || []).map((a) => ({ name: a.name, gender: a.gender, how: a.how })),
     rung: score.rung,
     scored: score.scored,
     pass: score.pass,

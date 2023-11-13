@@ -18,7 +18,7 @@ no women / named but silent / speaks through someone else / speaks as herself / 
 free and on-device either way. the ai only suggests; anything it claims has to be found in the page text or it's dropped.
 
 **2026-12-10. no author gender.**
-that's bylines' territory, and articles rarely gender their own author.
+that's bylines' territory, and articles rarely gender their own author. (superseded, see the author entry at the bottom.)
 
 **2026-12-10. click to scan by default, auto-scan is opt-in.**
 the toolbar icon lights up on article pages (no permissions needed). the popup offers "scan this page", with a small toggle underneath for "scan every article automatically". turning that on asks chrome for site access at that moment. in auto mode pages are scanned quietly and only a tiny corner mark appears; clicking it plays the scan.
@@ -85,3 +85,9 @@ chrome refuses to load an extension whose folder contains any name starting with
 
 **2026-12-10. old first-draft files deleted.**
 the first draft (old-draft/) was removed after the new build was working. they were never part of the new build. if you need them back, they're your original files from the first session, which you'd have to recover from your own backup.
+
+**2026-12-10. the author is counted, as a separate tally.**
+authorship is a real signal for this experiment, so the "no author gender" call is reversed. the author is found from the page (byline, "about the author" blurb, page metadata), gendered in the same order of trust as everyone else (text first: a he/she in the blurb, solid; first name second, dotted; else unknown) and drawn with an "author" label that looks different from a speaking part. the author is not a source: they're taken out of the text before the reader sees it, never count as a speaking part, and never touch the ladder or pass/fail. they get their own line in the total, and the popup compares how many women are quoted in articles written by women vs men. names still never leave the computer, so no lookup services.
+
+**2026-12-10. the author blurb was being read as a silent man.**
+"about the author: joshua carroll is a writer and journalist" sits inside the article text, so the reader found a named man who never speaks and boxed him as "man? · silent". bylines and bios are now set aside before reading. the bio rule is deliberately narrow (a line that starts with a name, then "is/was ...", with a job word like writer or editor, and either a known author's name, an "about the author" heading, or one of the last two lines) so a source introduced as "x is a journalist" mid-article isn't swallowed.
