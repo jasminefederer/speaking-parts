@@ -8,9 +8,13 @@ one article doesn't tell you much. a few hundred do.
 
 ## the bechdel test
 
-in 1985 alison bechdel drew a comic strip called "the rule" (in dykes to watch out for). one character says she only watches a film if it has at least two women in it, who talk to each other, about something other than a man. bechdel has credited the idea to her friend liz wallace, so it's sometimes called the bechdel-wallace test.
+the test first appeared in 1985 in alison bechdel's comic strip "the rule", part of dykes to watch out for. one woman says she only goes to a film if it has at least two women in it, who talk to each other, about something other than a man. the other says that's fairly strict, but good. they can't think of a film that qualifies, and go home together. the strip was collected in a book in 1986 and posted on bechdel's blog in 2005.
 
-it works because it's tiny and dumb and applied over and over. one film failing it means little. the pile of films failing it means a lot. speaking parts borrows that logic for news. more: https://en.wikipedia.org/wiki/Bechdel_test
+bechdel credits the idea to her friend liz wallace, a karate training partner whose name is on the cinema marquee in the strip, and has said she's pretty sure wallace was inspired by virginia woolf's a room of one's own (1929). bechdel has said she prefers "the bechdel-wallace test".
+
+it works because it's tiny and dumb and applied over and over. one film failing it means little. the pile of films failing it means a lot. speaking parts borrows that logic for news. (it's also a blunt tool, with plenty of criticism. that's in [docs/context.md](docs/context.md), along with the woolf link and some numbers.)
+
+all of the above is from https://en.wikipedia.org/wiki/Bechdel_test, which cites the original sources.
 
 ## what you see
 
@@ -99,7 +103,7 @@ what this uses, what it was inspired by, and what was looked at and left alone. 
 
 **inspired by**
 
-- alison bechdel, "the rule", dykes to watch out for (1985), idea credited to liz wallace. https://en.wikipedia.org/wiki/Bechdel_test. took: the shape of the whole project, a tiny test applied over and over.
+- alison bechdel, "the rule", dykes to watch out for (1985; book 1986; blog 2005), idea credited to liz wallace, with a link back to virginia woolf. https://en.wikipedia.org/wiki/Bechdel_test. took: the shape of the whole project, a tiny test applied over and over. dates and credits follow the wikipedia article, which cites neda ulaby (npr, 2008), tad friend (the new yorker, 2011) and bechdel's own blog.
 - bylines by melanie hoff and kira simon-kennedy (2017). https://github.com/melaniehoff/bylines. a chrome extension that counted the gender of new york times authors. took: the idea of a browser extension keeping a personal running count of gender in your reading. no code used (it has no licence and is manifest v2). this project looks at who speaks inside the article instead of who wrote it.
 - blevins and mullen, "jane, john ... leslie? a historical method for algorithmic gender prediction", digital humanities quarterly (2015), and their r package. https://github.com/lmullen/gender. took: the approach of guessing gender from historical baby-name counts, and their warning that it measures sex assigned at birth and is only really useful for groups of people in the aggregate. the code here is my own, simpler version.
 - global media monitoring project (gmmp), run by wacc. https://whomakesthenews.org/. its 2025 report says just a quarter of the people seen or heard in the news are women. took: a sanity check. if this tool's totals come out wildly different, look at the method before celebrating.

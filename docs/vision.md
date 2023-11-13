@@ -16,7 +16,7 @@ representation is the pattern this piece makes visible. as a woman in stem, rese
 
 ## why the bechdel test
 
-alison bechdel's 1985 comic strip "the rule" (she credits the idea to her friend liz wallace): a film passes if it has two women, who talk to each other, about something other than a man.
+alison bechdel's 1985 comic strip "the rule" (she credits the idea to her friend liz wallace, who she thinks was inspired by virginia woolf): a film passes if it has two women, who talk to each other, about something other than a man.
 
 it works because it is tiny and dumb and applied over and over. no single film failing it means much. the pile of films failing it means a lot.
 
@@ -32,3 +32,5 @@ speaking parts does the same to the news, and keeps the pile. it shows a reader 
 ## also
 
 it is a portfolio piece. it should show that a cultural argument can be turned into something precise, useful and well made. that means the method has to hold up when someone pokes at it. see [method.md](method.md).
+
+more on the context, the woolf link and what the test can't do: [context.md](context.md).

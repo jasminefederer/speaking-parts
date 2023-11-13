@@ -76,3 +76,6 @@ the first-name list was missing too many names (european, middle-eastern, indian
 
 **2026-12-10. one sources list, in the readme.**
 used / inspired by / looked at and not used, with what was taken from each. docs/references.md only keeps notes that don't belong there.
+
+**2026-12-10. bechdel dates and credits follow the wikipedia article, and a context doc was added.**
+strip 1985, book 1986, blog post 2005, liz wallace, woolf's a room of one's own (1929). docs/context.md holds the woolf link, the criticisms and some numbers on representation, all marked as "per the article". the gender gap tracker is deliberately not cited (it wasn't a source).
