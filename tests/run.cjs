@@ -11,6 +11,7 @@ const path = require('path')
 
 globalThis.nlp = require('../lib/compromise.js')
 try { require('../data/names.js') } catch (e) { /* no name list built yet, that's fine */ }
+try { require('../data/names-gfdl.js') } catch (e) { /* optional second list */ }
 require('../reader/words.js')
 require('../reader/rules.js')
 require('../reader/verify.js')

@@ -42,7 +42,8 @@ page ──> find the article ──> read it ──> verify ──> score ─�
 - `background.js`: lights up the toolbar icon on article pages, loads the reader into a tab when you press scan, and runs auto mode.
 - `page/detect.js`: auto mode only. a tiny script on every page that only calls for the reader if the page looks like an article.
 - `popup/`: the popup.
-- `data/names.js`: the first-name list. built by `tools/build_names.py`.
+- `data/names.js` and `data/names-gfdl.js`: the first-name lists (us data, and nam_dict). built by `tools/build_names.py`. the second one is gfdl licensed, see `data/LICENSE-GFDL.txt`.
+- how each step was built and why: [methodology.md](methodology.md).
 - `tools/make_icons.py`: draws the toolbar icons.
 - `tests/`: `node tests/run.cjs` runs the rules reader on the test articles. `node tests/ai-check.cjs` feeds the verifier fake ai answers, lies included. `tests/demo.html` is a fake news page that runs the real thing without installing it.
 

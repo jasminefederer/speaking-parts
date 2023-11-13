@@ -464,20 +464,24 @@ SP.readWithRules = function (text, nlp) {
 
 // ---------------------------------------------------------------------------
 // guessing from a first name. only ever used when the text doesn't say.
-// the bigger list (data/names.js, built by tools/build_names.py) wins;
-// compromise's own small list is the backup.
+// the bigger lists (data/names.js and data/names-gfdl.js, built by
+// tools/build_names.py) win; compromise's own small list is the backup.
 // returns 'woman', 'man' or null
 // ---------------------------------------------------------------------------
 SP.guessFromName = function (first, nlp) {
   if (!first) return null
   const f = first.toLowerCase()
-  const list = globalThis.SP_NAMES
-  if (list && list.woman && list.woman.length) {
-    if (!SP._nameSets) SP._nameSets = { woman: new Set(list.woman), man: new Set(list.man), ambiguous: new Set(list.ambiguous || []) }
-    if (SP._nameSets.woman.has(f)) return 'woman'
-    if (SP._nameSets.man.has(f)) return 'man'
-    if (SP._nameSets.ambiguous.has(f)) return null // sam, jordan, alex: we don't guess
+  // two lists: the us data (data/names.js) and nam_dict (data/names-gfdl.js).
+  // names either list calls ambiguous are never guessed, and that check comes first.
+  if (!SP._nameSets) {
+    const lists = [globalThis.SP_NAMES, globalThis.SP_NAMES_GFDL].filter(Boolean)
+    const pick = (k) => new Set(lists.flatMap((l) => l[k] || []))
+    SP._nameSets = { woman: pick('woman'), man: pick('man'), ambiguous: pick('ambiguous') }
   }
+  const sets = SP._nameSets
+  if (sets.ambiguous.has(f)) return null // sam, jordan, alex: we don't guess
+  if (sets.woman.has(f)) return 'woman'
+  if (sets.man.has(f)) return 'man'
   if (!nlp) return null
   const d = nlp(first)
   const w = d.has('#FemaleName'), m = d.has('#MaleName')

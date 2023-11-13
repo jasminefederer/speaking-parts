@@ -70,3 +70,9 @@ names/ is 9mb of someone else's data you can re-download. data/names.js is small
 
 **2026-12-10. popup has a small "about".**
 a quiet link in the footer. click or hover: what it is, that names are a guess, link to the repo (hidden until REPO_URL is set in popup.js).
+
+**2026-12-10. nam_dict (gender-guesser's data) is used, in its own file.**
+the first-name list was missing too many names (european, middle-eastern, indian, east asian). nam_dict is gfdl, which means anything derived from it must be shared under gfdl with credit, so it lives in data/names-gfdl.js with data/LICENSE-GFDL.txt beside it, and the us-data file stays clean. non-commercial use doesn't change that; the share-alike condition is what matters. merge rules: both sure and agree = nothing to add; both sure and disagree = ambiguous; us says ambiguous = stays; us has never seen the name = nam_dict fills in (and a mixed nam_dict entry never overrides a sure us verdict). coverage on a 38-name test went from 21 to 28.
+
+**2026-12-10. one sources list, in the readme.**
+used / inspired by / looked at and not used, with what was taken from each. docs/references.md only keeps notes that don't belong there.
