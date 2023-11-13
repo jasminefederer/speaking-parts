@@ -57,10 +57,17 @@ SP.words = {
   notNames: ['the', 'a', 'an', 'and', 'but', 'or', 'in', 'on', 'at', 'of', 'for', 'to', 'by', 'with', 'from', 'as', 'if', 'it', 'its', 'this', 'that', 'these', 'those', 'there', 'here', 'when', 'while', 'after', 'before', 'during', 'since', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'street', 'road', 'house', 'bank', 'council', 'ministry', 'department', 'university', 'college', 'school', 'party', 'court', 'office', 'news', 'times', 'post', 'club', 'united', 'city', 'county', 'government', 'parliament', 'congress', 'senate', 'commission', 'agency', 'company', 'group', 'trust', 'foundation', 'institute', 'hospital', 'church', 'police', 'army', 'force', 'airport', 'station', 'square', 'avenue', 'park', 'hall', 'centre', 'center', 'museum', 'gallery', 'theatre', 'theater', 'festival', 'awards', 'cup', 'league', 'fc', 'inc', 'ltd', 'plc', 'llc', 'corp'],
 }
 
+// a word with its ending trimmed off, so it can be looked up in the lists:
+// "reeves's" -> "reeves", "she'd" -> "she", "he'll" -> "he".
+// without this, "she'd" and "she'll" were never counted as a she.
+SP.bareWord = function (word) {
+  return word.toLowerCase().replace(/[’'](s|d|ll|ve|re|m)$/, '')
+}
+
 // small helpers so other files can ask simple questions.
 // returns 'woman', 'man' or null.
 SP.genderOfWord = function (word, list) {
-  const w = word.toLowerCase().replace(/[’']s$/, '')
+  const w = SP.bareWord(word)
   if (SP.words[list].woman.includes(w)) return 'woman'
   if (SP.words[list].man.includes(w)) return 'man'
   return null

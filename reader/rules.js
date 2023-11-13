@@ -22,7 +22,7 @@ SP.tokenize = function (text) {
   let m
   while ((m = re.exec(text))) {
     const raw = m[0].replace(/[-’']+$/, '')
-    out.push({ start: m.index, end: m.index + raw.length, raw, w: raw.toLowerCase().replace(/[’']s$/, '') })
+    out.push({ start: m.index, end: m.index + raw.length, raw, w: SP.bareWord(raw) })
   }
   return out
 }
