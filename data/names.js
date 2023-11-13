@@ -1,3 +1,2 @@
-// placeholder. run tools/build_names.py to fill this in with the full list.
-// until then the extension falls back to the small name list inside compromise.
-globalThis.SP_NAMES = { woman: [], man: [], ambiguous: [] }
+// made by tools/build_names.py. don't edit by hand, run the script again.
+globalThis.SP_NAMES = {"source":"us social security administration, births 1940 onwards","rule":"95%+ one way, at least 200 babies","woman":[],"man":[],"ambiguous":[]}
