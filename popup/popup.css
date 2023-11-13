@@ -30,3 +30,7 @@ footer p { margin-bottom: 4px; }
 select { font: inherit; color: var(--dim); background: var(--bg); border: 0; padding: 0; cursor: pointer; }
 a { color: var(--dim); }
 a:hover { color: var(--ink); }
+
+#about { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; font-size: 10px; line-height: 1.5; }
+#about[hidden] { display: none; }
+#about a { color: var(--woman); }

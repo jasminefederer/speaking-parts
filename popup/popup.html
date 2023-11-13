@@ -22,7 +22,14 @@
         <option value="compare">reader: compare both (test mode)</option>
       </select>
     </p>
-    <p class="dim"><a href="#" id="forget">forget my reading</a></p>
+    <p class="dim"><a href="#" id="forget">forget my reading</a> · <a href="#" id="about-link" title="what is this, and how wrong can it be?">about</a></p>
+    <div id="about" class="dim" hidden>
+      <p>speaking parts reads the article you're on and counts who gets quoted, who is only spoken about, and who is introduced as someone's wife.</p>
+      <p>it's an experiment. it finds people with pattern-matching and a name list, so it will get things wrong, and the boxes show where.</p>
+      <p>when an article doesn't say someone's gender, it guesses from their first name. that's a dotted box with a "?". a probability, not a fact, and gender isn't binary.</p>
+      <p>everything happens on your computer. nothing is sent anywhere.</p>
+      <p id="repo"></p>
+    </div>
   </footer>
 
   <script src="../reader/score.js"></script>

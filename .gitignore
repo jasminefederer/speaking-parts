@@ -1,4 +1,8 @@
 .DS_Store
 _old/
-tools/names.zip
+
+# raw first-name data (see "first names" in the readme). not committed:
+# it's big, it's someone else's data, and you can download it again.
+# the built list, data/names.js, IS committed.
+names/
 *.zip

@@ -18,7 +18,7 @@ in order of trust:
 2. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed.
 3. **unknown.** unfamiliar name, or initials only, or the text uses they/them. drawn as a dashed box. not forced into either column.
 
-the popup always says how many people were gendered by the text, by name, or not at all. gender isn't binary and the machine's confidence isn't either. say so, lightly.
+name guesses count the same as text-gendered people for the ladder (see decisions.md), but they're drawn differently and the popup always says how many people were gendered by the text, by name, or not at all. gender isn't binary and the machine's confidence isn't either. say so, lightly.
 
 why not just guess from names like bylines did: because then the tool measures a name database, not the article. the article's own choices (does it call her "mrs", does it introduce her as someone's mother) are exactly what we're critiquing.
 

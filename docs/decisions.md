@@ -58,3 +58,15 @@ dense text made labels pile up. sliding them along looks like a row of readouts,
 
 **2026-12-10. quoted words are counted too.**
 "who spoke" and "who got the words" can tell different stories. the popup shows both.
+
+**2026-12-10. a name-guessed woman counts towards a pass.**
+priya, amira etc are gendered by their first name (dotted box) and count exactly like a text-gendered woman for the ladder. it's an experiment and the guess is usually right. not hidden: the popup shows how much of the total was guessed, and the readme and the popup's "about" say so. if results look inflated, tighten this first (only pass when both women are gendered by the text).
+
+**2026-12-10. us ssa names stay the base list. a wider list is a maybe.**
+tried wikidata (cc0): it has the right names (priya, aoife, kwame, chidi...) but the public query server times out on a bulk download, so it'd need a slow, polite paged fetch. ssa already gets 21 of 30 test names incl. south asian, arabic, irish, igbo and ghanaian ones; the misses (wei, olu, yuki) are mostly unisex or not first-name-like. gender-guesser's nam_dict is gfdl (copyleft), so not bundled. revisit if real articles show too many grey boxes.
+
+**2026-12-10. the raw name data is gitignored, the built list is not.**
+names/ is 9mb of someone else's data you can re-download. data/names.js is small and the extension needs it.
+
+**2026-12-10. popup has a small "about".**
+a quiet link in the footer. click or hover: what it is, that names are a guess, link to the repo (hidden until REPO_URL is set in popup.js).

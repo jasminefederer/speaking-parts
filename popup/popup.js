@@ -3,6 +3,10 @@
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
 
+// put your github repo address here once it exists, e.g. 'https://github.com/you/speaking-parts'.
+// the link in the about box stays hidden until you do.
+const REPO_URL = ''
+
 main()
 
 async function main() {
@@ -49,6 +53,17 @@ async function main() {
 
   // which reader this computer can run
   showAiStatus()
+
+  // about
+  if (REPO_URL) {
+    const a = document.createElement('a')
+    a.href = REPO_URL; a.target = '_blank'; a.textContent = 'method and code on github'
+    $('repo').appendChild(a)
+  }
+  $('about-link').onclick = (e) => {
+    e.preventDefault()
+    $('about').hidden = !$('about').hidden
+  }
 
   $('forget').onclick = async (e) => {
     e.preventDefault()

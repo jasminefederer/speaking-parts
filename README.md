@@ -36,13 +36,45 @@ node tests/run.cjs        # the reader, on some test articles
 open tests/demo.html      # a fake news page, press scan
 ```
 
-## better first-name guesses
+## first names
 
-download "national data" from https://www.ssa.gov/oact/babynames/limits.html, then
+when an article never says whether someone is a woman or a man ("she", "mrs", "husband"...), the extension falls back to their first name. this is the weakest kind of evidence, so it's drawn as a dotted box with a "?" and counted separately in the totals. the text always comes first.
+
+the name list is `data/names.js`. it's built from public data, once, on your own computer.
+
+**where the data comes from**
+
+us social security administration baby names: every first name given to 5+ babies a year since 1880, with how many were registered as girls and boys. public domain. it's american, but the us has a lot of names from a lot of places. (it knows priya, aoife, fatima, kwame, chidi, ngozi, zainab and about 28,000 more.)
+
+1. go to https://www.ssa.gov/oact/babynames/limits.html
+2. download "national data". you get `names.zip`.
+3. unzip it into a folder called `names/` at the top of this project, so you end up with `names/yob1880.txt`, `names/yob1881.txt`... up to the latest year. (the zip itself works too.)
+4. run
 
 ```
-python3 tools/build_names.py path/to/names.zip
+python3 tools/build_names.py names
 ```
+
+**what the script does**
+
+it adds up, for each name, how many babies were registered female and male since 1940 (so it matches people likely to be in the news). a name counts as "woman" if at least 95% were registered female, "man" if at least 95% male, and "ambiguous" otherwise (jordan, alex...). ambiguous names aren't guessed. names with under 200 babies are skipped because the numbers are too small to trust. it writes the result to `data/names.js`. the comments in `tools/build_names.py` go through it step by step.
+
+**where things live**
+
+```
+names/             the raw ssa files. you add this. NOT in git (see .gitignore)
+tools/names.zip    same, if you keep the zip. NOT in git
+tools/build_names.py   the script
+data/names.js      what it builds. this one IS in git, so the extension works straight after cloning
+```
+
+**the limits, said plainly**
+
+- names are a guess about probability, not a fact about a person. registered sex at birth isn't gender, and gender isn't binary.
+- the list is better at some names than others. it misses lots of chinese, yoruba and japanese given names (wei, xiaoming, olu, yuki), many of which are unisex anyway, so "unknown" is often the honest answer.
+- a first name only counts when it's a first name. a surname alone is never guessed.
+
+a woman gendered by her name counts the same as one gendered by the text when the article is scored. this is an experiment, and the guess is usually right. the popup says how much of your total was guessed, so you can decide how much weight to put on it.
 
 ## thanks
 
