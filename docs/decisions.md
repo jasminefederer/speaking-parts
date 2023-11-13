@@ -30,7 +30,7 @@ no servers, no api keys, no analytics. the reading history is stored locally.
 it has no licence, it's manifest v2 (chrome no longer runs those) and it wouldn't parse as written. credited as inspiration.
 
 **2026-12-10. no code from the first draft either.**
-the earlier version used the paid claude api with a key, which breaks "free". kept: the acid yellow, the little `woman` label and its glow-in animation, jetbrains mono. old files are in `_old/` until you delete them.
+the earlier version used the paid claude api with a key, which breaks "free". kept: the acid yellow, the little `woman` label and its glow-in animation, jetbrains mono. old files are in `old-draft/` until you delete them.
 
 **2026-12-10. the ai runs straight in the page (content script). no offscreen document.**
 chrome's docs don't say which extension contexts can use the prompt api; it's on the open web from chrome 148, so the content script should see it. if it doesn't, the rules run. simpler to explain than an offscreen relay. revisit if testing shows it's never available there.
@@ -79,3 +79,9 @@ used / inspired by / looked at and not used, with what was taken from each. docs
 
 **2026-12-10. bechdel dates and credits follow the wikipedia article, and a context doc was added.**
 strip 1985, book 1986, blog post 2005, liz wallace, woolf's a room of one's own (1929). docs/context.md holds the woolf link, the criticisms and some numbers on representation, all marked as "per the article". the gender gap tracker is deliberately not cited (it wasn't a source).
+
+**2026-12-10. the old first-draft folder is `old-draft/`, not `_old/`.**
+chrome refuses to load an extension whose folder contains any name starting with an underscore.
+
+**2026-12-10. old first-draft files deleted.**
+the first draft (old-draft/) was removed after the new build was working. they were never part of the new build. if you need them back, they're your original files from the first session, which you'd have to recover from your own backup.
