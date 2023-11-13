@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+  a fake news page that runs the real reader and drawing code, without
+  installing the extension. open this file in chrome and press "scan".
+  good for testing the look, and for screen recordings.
+  (chrome.storage is faked below, so nothing is saved.)
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta property="og:type" content="article">
+  <title>chancellor sets out plan to fix the roads (demo)</title>
+  <style>
+    body { margin: 0; font: 18px/1.6 Georgia, serif; color: #1a1a1a; background: #fff; }
+    nav { padding: 12px 24px; border-bottom: 1px solid #ddd; font: 14px sans-serif; }
+    nav a { margin-right: 16px; color: #333; }
+    .wrap { display: flex; gap: 48px; max-width: 1040px; margin: 0 auto; padding: 32px 24px; }
+    article { flex: 1; max-width: 660px; }
+    h1 { font-size: 34px; line-height: 1.15; }
+    .byline { font: 13px sans-serif; color: #666; }
+    aside { width: 240px; font: 14px sans-serif; color: #555; }
+    #controls { position: fixed; top: 10px; right: 14px; font: 12px monospace; }
+    #controls button { font: inherit; padding: 4px 8px; margin-left: 4px; cursor: pointer; }
+    body.dark { background: #111; color: #ddd; }
+    body.dark nav a, body.dark aside { color: #aaa; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button id="scan">scan</button>
+    <button id="rules">scan (rules only)</button>
+    <button id="dark">dark page</button>
+  </div>
+  <nav><a href="#">news</a><a href="#">politics</a><a href="#">money</a><a href="#">opinion</a></nav>
+  <div class="wrap">
+    <article>
+      <h1>Chancellor sets out plan to fix the roads</h1>
+      <p class="byline">By Kate Example</p>
+      <p>The chancellor, Helen Marsh, said the plan would pay for itself within a decade.</p>
+      <p>"We are not going back to the old way of doing things," she told the BBC. "This is about trust."</p>
+      <p>Her husband, Graham Marsh, declined to comment.</p>
+      <p>Dr Priya Shah, an economist at the Institute for Fiscal Studies, warned that growth was weaker than the Treasury assumed. Shah added that the numbers "don't add up".</p>
+      <p>According to Tom Hughes, a former adviser, the figures were "grim". Mr Hughes said the government had "run out of road".</p>
+      <p>Sam Okafor, who runs a haulage firm in Leeds, said they were worried about the cost of fuel.</p>
+      <p>Meanwhile, blonde Chloe Dunn, 34, was spotted at the launch. The mum-of-two, who split from striker Jordan Dunn last month, did not speak to reporters.</p>
+      <p>Jordan Dunn said: "We remain good friends and our children come first."</p>
+    </article>
+    <aside class="most-read">
+      <p>most read</p>
+      <p>Mike Example says the weather will be fine</p>
+      <p>Ten things John Sample said this week</p>
+    </aside>
+  </div>
+
+  <script>
+    // pretend to be the extension's storage, in memory only
+    const memory = {}
+    globalThis.chrome = { storage: { local: {
+      get: async (k) => (typeof k === 'string' ? { [k]: memory[k] } : Object.fromEntries((k || []).map((x) => [x, memory[x]]))),
+      set: async (o) => Object.assign(memory, o),
+    } } }
+  </script>
+  <script src="../lib/compromise.js"></script>
+  <script src="../data/names.js"></script>
+  <script src="../reader/words.js"></script>
+  <script src="../reader/rules.js"></script>
+  <script src="../reader/ai.js"></script>
+  <script src="../reader/verify.js"></script>
+  <script src="../reader/score.js"></script>
+  <script src="../page/find.js"></script>
+  <script src="../page/draw.js"></script>
+  <script src="../page/main.js"></script>
+  <script>
+    document.getElementById('scan').onclick = () => { memory.settings = { reader: 'compare' }; SP.run({ mode: 'show' }) }
+    document.getElementById('rules').onclick = () => { memory.settings = { reader: 'rules' }; SP.run({ mode: 'show' }) }
+    document.getElementById('dark').onclick = () => document.body.classList.toggle('dark')
+    // demo.html#auto scans straight away (used for screenshots)
+    if (location.hash === '#auto') { memory.settings = { reader: 'rules' }; SP.run({ mode: 'show' }) }
+  </script>
+</body>
+</html>

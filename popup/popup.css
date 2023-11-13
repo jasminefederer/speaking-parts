@@ -1,0 +1,32 @@
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono-latin-400-normal.woff2); }
+
+:root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; width: 300px; padding: 14px 16px 12px;
+  background: var(--bg); color: var(--ink);
+  font: 11px/1.55 "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+p { margin: 0 0 8px; }
+.name { color: var(--dim); letter-spacing: .04em; margin-bottom: 12px; }
+.dim { color: var(--dim); }
+b { font-weight: 400; color: var(--woman); }
+.m { color: var(--man); }
+
+button {
+  font: inherit; color: var(--bg); background: var(--woman); border: 0; padding: 6px 10px;
+  cursor: pointer; margin-bottom: 8px;
+}
+button:hover { box-shadow: 0 0 10px var(--woman); }
+
+#total { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 6px; }
+#total p { margin-bottom: 6px; }
+.small { font-size: 10px; color: var(--dim); }
+
+footer { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 10px; }
+footer p { margin-bottom: 4px; }
+.auto { display: block; color: var(--dim); margin-bottom: 6px; cursor: pointer; }
+.auto input { accent-color: var(--woman); margin: 0 4px 0 0; vertical-align: -2px; }
+select { font: inherit; color: var(--dim); background: var(--bg); border: 0; padding: 0; cursor: pointer; }
+a { color: var(--dim); }
+a:hover { color: var(--ink); }

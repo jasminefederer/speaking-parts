@@ -1,0 +1,142 @@
+// the popup: a button, this page's result, and your running total in plain sentences.
+
+const $ = (id) => document.getElementById(id)
+const ALL_SITES = ['https://*/*', 'http://*/*']
+
+main()
+
+async function main() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  const { ledger = [], settings = {} } = await chrome.storage.local.get(['ledger', 'settings'])
+  const url = (tab && tab.url) || ''
+
+  // this page, if it's been read before
+  const here = ledger.find((e) => e.url === url.split('#')[0])
+  if (here) $('here').textContent = 'this page: ' + verdict(here)
+
+  // scan
+  $('scan').onclick = async () => {
+    if (!/^https?:/.test(url) || /chromewebstore\.google\.com|chrome\.google\.com\/webstore/.test(url)) {
+      $('here').textContent = "chrome doesn't let extensions read this page."
+      return
+    }
+    const res = await chrome.runtime.sendMessage({ type: 'scan', tabId: tab.id })
+    if (res && !res.ok) { $('here').textContent = "couldn't read this page. " + (res.why || ''); return }
+    window.close() // get out of the way so you can watch the scan
+  }
+
+  // running total
+  $('total').innerHTML = totals(ledger)
+
+  // auto mode. asking for permission can close the popup, so the background
+  // script watches for the permission and does the rest.
+  $('auto').checked = !!settings.auto
+  $('auto').onchange = async (e) => {
+    if (e.target.checked) {
+      const ok = await chrome.permissions.request({ origins: ALL_SITES })
+      if (!ok) e.target.checked = false
+    } else {
+      await chrome.permissions.remove({ origins: ALL_SITES })
+    }
+  }
+
+  // reader choice
+  $('mode').value = settings.reader || 'auto'
+  $('mode').onchange = async (e) => {
+    const { settings = {} } = await chrome.storage.local.get('settings')
+    await chrome.storage.local.set({ settings: { ...settings, reader: e.target.value } })
+  }
+
+  // which reader this computer can run
+  showAiStatus()
+
+  $('forget').onclick = async (e) => {
+    e.preventDefault()
+    if (!confirm('forget everything you have read? this cannot be undone.')) return
+    await chrome.storage.local.remove('ledger')
+    $('total').innerHTML = totals([])
+    $('here').textContent = ''
+  }
+}
+
+function verdict(e) {
+  const label = SP.RUNGS[e.rung]
+  if (!e.scored) return label + '. solo source, not scored.'
+  return label + (e.pass ? '. pass.' : '. fail.')
+}
+
+// the running total, as a few sentences. no charts.
+function totals(ledger) {
+  const n = ledger.length
+  if (!n) return '<p class="dim">nothing read yet. go on, read something.</p>'
+
+  const sum = (f) => ledger.reduce((a, e) => a + f(e.counts), 0)
+  const pct = (x, total) => (total ? Math.round((100 * x) / total) + '%' : '-')
+  const s = (x, word, plural = word + 's') => x + ' ' + (x === 1 ? word : plural)
+
+  const scored = ledger.filter((e) => e.scored)
+  const passed = scored.filter((e) => e.pass)
+  const solo = n - scored.length
+  const sp = { woman: sum((c) => c.speakers.woman), man: sum((c) => c.speakers.man), unknown: sum((c) => c.speakers.unknown) }
+  const spAll = sp.woman + sp.man + sp.unknown
+  const w = { woman: sum((c) => c.words.woman), man: sum((c) => c.words.man), unknown: sum((c) => c.words.unknown) }
+  const wAll = w.woman + w.man + w.unknown
+  const named = sum((c) => c.people.woman)
+  const through = { woman: sum((c) => c.through.woman), man: sum((c) => c.through.man) }
+  const looks = { woman: sum((c) => c.looks.woman), man: sum((c) => c.looks.man) }
+  const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), none: sum((c) => c.how.none) }
+  const howAll = how.text + how.name + how.none
+
+  const lines = []
+  lines.push(`${s(n, 'article')} read. ${scored.length} scored, <b>${passed.length} passed</b>.${solo ? ` ${s(solo, 'solo source')}.` : ''}`)
+  if (spAll) lines.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
+  if (wAll) lines.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
+  if (named) lines.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
+  if (through.woman || through.man) lines.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
+  if (looks.woman || looks.man) lines.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
+  if (howAll) lines.push(`<span class="small">genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.</span>`)
+  return lines.map((l) => `<p>${l}</p>`).join('')
+}
+
+// ---------------------------------------------------------------------------
+// chrome's built-in ai
+// ---------------------------------------------------------------------------
+const AI_OPTIONS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] }
+
+async function aiStatus() {
+  if (typeof LanguageModel === 'undefined') return 'unavailable'
+  try { return await LanguageModel.availability(AI_OPTIONS) } catch (e) { return 'unavailable' }
+}
+
+async function showAiStatus() {
+  const status = await aiStatus()
+  const el = $('reader')
+  if (status === 'available') el.textContent = 'on-device ai: ready.'
+  else if (status === 'downloading') el.textContent = 'on-device ai: downloading. using the rules for now.'
+  else if (status === 'unavailable') el.textContent = "on-device ai: this computer can't run it. using the rules."
+  else {
+    el.innerHTML = 'on-device ai: not downloaded. using the rules. <a href="#" id="get">download it</a> (free, a few gb, once).'
+    $('get').onclick = async (e) => {
+      e.preventDefault()
+      await startAiDownloadIfNeeded()
+    }
+  }
+}
+
+// downloading the model needs a click (chrome's rule), and we only do it when
+// you ask: it's a few gigabytes, so never a surprise.
+async function startAiDownloadIfNeeded() {
+  if ((await aiStatus()) !== 'downloadable') return
+  try {
+    const session = await LanguageModel.create({
+      ...AI_OPTIONS,
+      monitor(m) {
+        m.addEventListener('downloadprogress', (e) => { $('reader').textContent = `on-device ai: downloading ${Math.round(e.loaded * 100)}%. keep this open or come back later.` })
+      },
+    })
+    session.destroy()
+    showAiStatus()
+  } catch (e) {
+    $('reader').textContent = "on-device ai: the download didn't start. using the rules."
+  }
+}

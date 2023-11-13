@@ -1,0 +1,85 @@
+# the method
+
+the method is the point. do not weaken it to make the code easier or the results look nicer. if a rule changes, write down why in [decisions.md](decisions.md).
+
+the rules below are a starting point. they will get tuned once we see real results (if everything passes, or everything fails, the test isn't telling us anything). tuning is fine. quietly dropping a rule is not.
+
+## 1. only the page counts as evidence
+
+every claim the machine makes has to point at real words on the page. a name, a "she", a quote, a "wife of". if it can't point at the words, it doesn't get counted.
+
+this is also the visual idea: the boxes are the evidence.
+
+## 2. how someone gets a gender
+
+in order of trust:
+
+1. **the text says so.** pronouns that refer back to them (she, her, he, him), honorifics (ms, mrs, miss, mr, sir, dame, lady, lord), gendered nouns attached to them (mother, wife, actress, chairman, grandmother...). the words that did it get boxed too. drawn as a solid box.
+2. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed.
+3. **unknown.** unfamiliar name, or initials only, or the text uses they/them. drawn as a dashed box. not forced into either column.
+
+the popup always says how many people were gendered by the text, by name, or not at all. gender isn't binary and the machine's confidence isn't either. say so, lightly.
+
+why not just guess from names like bylines did: because then the tool measures a name database, not the article. the article's own choices (does it call her "mrs", does it introduce her as someone's mother) are exactly what we're critiquing.
+
+## 3. who speaks
+
+someone has a speaking part if the article gives them words:
+
+- direct quotes attributed to them ("...," she said / said patel / patel told the bbc)
+- reported speech with a speech verb (patel said that..., according to patel, patel argued, warned, added, explained...)
+
+being named is not speaking. being pictured is not speaking.
+
+## 4. how she's introduced
+
+for each woman who speaks, check whether she speaks as herself:
+
+- **through someone else**: introduced as someone's wife, mother, daughter, widow, girlfriend, partner ("his wife, jane", "jane, the mother of...", "mum-of-two jane")
+- **by how she looks**: appearance words near her name on introduction (blonde, glamorous, stunning, petite, leggy, age-defying...)
+
+if either is true, she's flagged. she still counts as speaking, but not as herself.
+
+## 5. the ladder
+
+each article lands on one rung:
+
+1. no women named
+2. women named, but silent
+3. a woman speaks, but through someone else (or her looks)
+4. a woman speaks as herself
+5. **two women speak as themselves. pass.**
+
+## 6. solo sources aren't scored
+
+if fewer than two people speak in the article, it's marked "solo source, not scored". no pass, no fail. a short piece quoting one person isn't a crime.
+
+but every speaking part still goes into the running total. one man quoted in one article is fine. one man quoted in forty articles is the pattern, and the total is where it shows.
+
+## 7. the running total
+
+stored locally in the browser, never sent anywhere. kept per article (url, site, date, ladder rung, counts) so it can be added up:
+
+- articles read / scored / passed
+- speaking parts: women, men, unknown
+- women named vs women who speak
+- women introduced through someone else
+- how many genders came from the text vs from names
+
+## 8. the ai suggests, the text decides
+
+two readers produce the same output:
+
+- **chrome's built-in ai** (gemini nano, on-device, free) when the machine can run it
+- **plain javascript rules** when it can't, or when it fails
+
+both go through the same verifier: every name, pronoun, quote and framing phrase they return must be found in the page text, or it's thrown away. so the ai can't invent a quote and get a box for it.
+
+in test mode both can run on the same page and the disagreements get logged. that's how we tune.
+
+## known limits (say these out loud, don't hide them)
+
+- pronoun resolution is heuristic. "she" usually means the last named woman, not always.
+- name lists are western-skewed. that's why name guesses are drawn differently and counted separately.
+- quote detection misses unusual phrasing.
+- the machine will be wrong sometimes. when it is, the boxes show you where. that's part of the piece.

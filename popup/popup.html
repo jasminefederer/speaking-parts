@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <p class="name">speaking parts</p>
+
+  <button id="scan">scan this page</button>
+  <p id="here" class="dim"></p>
+
+  <div id="total"></div>
+
+  <footer>
+    <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
+    <p id="reader" class="dim"></p>
+    <p class="dim">
+      <select id="mode" title="which reader to use">
+        <option value="auto">reader: ai if it can, rules if not</option>
+        <option value="rules">reader: rules only</option>
+        <option value="compare">reader: compare both (test mode)</option>
+      </select>
+    </p>
+    <p class="dim"><a href="#" id="forget">forget my reading</a></p>
+  </footer>
+
+  <script src="../reader/score.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

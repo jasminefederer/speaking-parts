@@ -1,0 +1,77 @@
+// the word lists the whole method rests on.
+// if a word isn't in here, the machine can't use it as evidence.
+// that goes for the ai reader too: it can point at words, but only words
+// from these lists count as proof of gender.
+//
+// everything is lowercase. matching is done on lowercased text.
+
+globalThis.SP = globalThis.SP || {}
+
+SP.words = {
+  // words that say "this person is a woman" or "this person is a man"
+  // when they refer to that person.
+  pronouns: {
+    woman: ['she', 'her', 'hers', 'herself'],
+    man: ['he', 'him', 'his', 'himself'],
+  },
+
+  // titles that sit in front of a name: "ms reeves", "sir keir".
+  // mx is left out on purpose: it's a title that doesn't gender anyone.
+  // dr, prof and the rest are deliberately missing: they don't gender anyone.
+  honorifics: {
+    woman: ['ms', 'mrs', 'miss', 'lady', 'dame', 'madam', 'madame', 'mme', 'baroness', 'duchess', 'countess', 'queen', 'princess', 'sister', 'mother', 'aunt'],
+    man: ['mr', 'sir', 'lord', 'baron', 'duke', 'earl', 'king', 'prince', 'father', 'brother', 'uncle', 'monsieur'],
+  },
+
+  // nouns that gender the person they're attached to:
+  // "actress jane doe", "jane doe, a mother of two".
+  nouns: {
+    woman: ['woman', 'women', 'girl', 'lady', 'mother', 'mum', 'mom', 'wife', 'widow', 'daughter', 'sister', 'aunt', 'niece', 'grandmother', 'grandma', 'granddaughter', 'girlfriend', 'fiancee', 'fiancée', 'bride', 'actress', 'waitress', 'chairwoman', 'businesswoman', 'spokeswoman', 'congresswoman', 'policewoman', 'sportswoman', 'councilwoman', 'heiress', 'hostess', 'duchess', 'princess', 'queen', 'empress', 'matriarch', 'stepmother', 'stepdaughter', 'mother-in-law', 'daughter-in-law', 'sister-in-law', 'housewife', 'schoolgirl', 'ballerina', 'nun', 'mum-of-one', 'mum-of-two', 'mum-of-three', 'mum-of-four', 'mother-of-one', 'mother-of-two', 'mother-of-three', 'mother-of-four', 'mother-of-five'],
+    man: ['man', 'men', 'boy', 'gentleman', 'father', 'dad', 'husband', 'widower', 'son', 'brother', 'uncle', 'nephew', 'grandfather', 'grandad', 'granddad', 'grandson', 'boyfriend', 'fiance', 'fiancé', 'groom', 'actor_never', 'waiter', 'chairman', 'businessman', 'spokesman', 'congressman', 'policeman', 'sportsman', 'councilman', 'heir_never', 'host_never', 'duke', 'prince', 'king', 'emperor', 'patriarch', 'stepfather', 'stepson', 'father-in-law', 'son-in-law', 'brother-in-law', 'schoolboy', 'monk', 'dad-of-one', 'dad-of-two', 'dad-of-three', 'dad-of-four', 'father-of-one', 'father-of-two', 'father-of-three', 'father-of-four', 'father-of-five'],
+  },
+  // (the _never entries are there on purpose so nobody "fixes" the list:
+  //  actor, heir and host are used for everyone now, so they don't gender anyone.)
+
+  // being introduced through someone else.
+  // "his wife, jane" / "jane, the mother of..." / "mum-of-two jane"
+  through: {
+    woman: ['wife', 'widow', 'mother', 'mum', 'mom', 'daughter', 'girlfriend', 'fiancee', 'fiancée', 'sister', 'partner', 'bride', 'stepmother', 'stepdaughter', 'mother-in-law', 'daughter-in-law', 'sister-in-law', 'housewife', 'mum-of-one', 'mum-of-two', 'mum-of-three', 'mum-of-four', 'mother-of-one', 'mother-of-two', 'mother-of-three', 'mother-of-four', 'mother-of-five', 'grandmother', 'grandma', 'granddaughter', 'niece', 'aunt'],
+    man: ['husband', 'widower', 'father', 'dad', 'son', 'boyfriend', 'fiance', 'fiancé', 'brother', 'partner', 'groom', 'stepfather', 'stepson', 'father-in-law', 'son-in-law', 'brother-in-law', 'dad-of-one', 'dad-of-two', 'dad-of-three', 'dad-of-four', 'father-of-one', 'father-of-two', 'father-of-three', 'father-of-four', 'father-of-five', 'grandfather', 'grandad', 'grandson', 'nephew', 'uncle'],
+  },
+
+  // being introduced by how you look.
+  looks: ['blonde', 'blond', 'brunette', 'redhead', 'raven-haired', 'flame-haired', 'glamorous', 'stunning', 'gorgeous', 'pretty', 'beautiful', 'bombshell', 'petite', 'leggy', 'curvy', 'busty', 'slim', 'slender', 'svelte', 'toned', 'trim', 'age-defying', 'ageless', 'youthful', 'bikini-clad', 'scantily-clad', 'figure-hugging', 'make-up-free', 'fresh-faced', 'doe-eyed', 'sultry', 'sexy', 'stylish', 'chic', 'elegant', 'radiant', 'glowing', 'yummy', 'hot', 'busty', 'babe', 'stunner', 'beauty'],
+
+  // verbs that mean someone was given words, with no quote marks needed:
+  // "reeves said that...", "she warned", "patel told the bbc".
+  // "thinks" and "believes" are left out on purpose: having a view isn't the
+  // same as being given words.
+  reported: ['said', 'says', 'told', 'tells', 'added', 'adds', 'argued', 'argues', 'warned', 'warns', 'explained', 'explains', 'claimed', 'claims', 'insisted', 'insists', 'noted', 'notes', 'stated', 'states', 'wrote', 'writes', 'tweeted', 'posted', 'admitted', 'admits', 'suggested', 'suggests', 'asked', 'asks', 'replied', 'replies', 'responded', 'responds', 'confirmed', 'confirms', 'announced', 'announces', 'declared', 'acknowledged', 'acknowledges', 'conceded', 'concedes', 'stressed', 'stresses', 'emphasised', 'emphasized', 'urged', 'urges', 'predicted', 'predicts', 'cautioned', 'commented', 'observed', 'countered', 'counters', 'maintained', 'maintains', 'contended', 'contends', 'revealed', 'reveals', 'recalled', 'recalls', 'agreed', 'agrees', 'disagreed', 'disagrees'],
+
+  // extra verbs that only count when they sit next to a quote:
+  // '"no," she laughed' is speech. 'she laughed' on its own isn't.
+  quoteOnly: ['say', 'continued', 'continues', 'joked', 'jokes', 'laughed', 'shouted', 'whispered', 'sighed', 'remarked', 'answered', 'described', 'describes', 'telling', 'saying', 'adding', 'explaining', 'warning', 'arguing', 'insisting'],
+
+  // little words that can't be someone's first name in a sentence.
+  // used to stop "The Minister" or "Downing Street" being read as people.
+  notNames: ['the', 'a', 'an', 'and', 'but', 'or', 'in', 'on', 'at', 'of', 'for', 'to', 'by', 'with', 'from', 'as', 'if', 'it', 'its', 'this', 'that', 'these', 'those', 'there', 'here', 'when', 'while', 'after', 'before', 'during', 'since', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'street', 'road', 'house', 'bank', 'council', 'ministry', 'department', 'university', 'college', 'school', 'party', 'court', 'office', 'news', 'times', 'post', 'club', 'united', 'city', 'county', 'government', 'parliament', 'congress', 'senate', 'commission', 'agency', 'company', 'group', 'trust', 'foundation', 'institute', 'hospital', 'church', 'police', 'army', 'force', 'airport', 'station', 'square', 'avenue', 'park', 'hall', 'centre', 'center', 'museum', 'gallery', 'theatre', 'theater', 'festival', 'awards', 'cup', 'league', 'fc', 'inc', 'ltd', 'plc', 'llc', 'corp'],
+}
+
+// small helpers so other files can ask simple questions.
+// returns 'woman', 'man' or null.
+SP.genderOfWord = function (word, list) {
+  const w = word.toLowerCase().replace(/[’']s$/, '')
+  if (SP.words[list].woman.includes(w)) return 'woman'
+  if (SP.words[list].man.includes(w)) return 'man'
+  return null
+}
+
+// any gendered word at all, from any list. used by the verifier.
+SP.genderOfEvidence = function (word) {
+  return SP.genderOfWord(word, 'pronouns') || SP.genderOfWord(word, 'honorifics') || SP.genderOfWord(word, 'nouns')
+}
+
+// every verb that can attribute a quote
+SP.words.speech = [...SP.words.reported, ...SP.words.quoteOnly]
+
+if (typeof module !== 'undefined') module.exports = SP
