@@ -7,15 +7,16 @@ where the data comes from:
   5 or more babies a year, since 1880, with how many were registered as
   boys and girls. it's public domain.
 
-  download "national data" (names.zip) by hand from
+  download "national data" by hand from
   https://www.ssa.gov/oact/babynames/limits.html
-  and put it anywhere, e.g. tools/names.zip
+  it can be the zip, or the folder after it's been unzipped.
 
 how to run it:
-  python3 tools/build_names.py tools/names.zip
+  python3 tools/build_names.py names          (a folder)
+  python3 tools/build_names.py names.zip      (a zip)
 
 what it does, step by step:
-  1. opens the zip and reads one file per year (yob1990.txt, yob1991.txt...)
+  1. opens the folder (or zip) and reads one file per year (yob1990.txt, yob1991.txt...)
      each line looks like:  Priya,F,312
   2. adds up, for every name, how many babies were registered F and M
      (only from 1940 on, so the list matches people likely to be in the news)
@@ -46,24 +47,34 @@ SURE = 0.95
 
 def main():
     if len(sys.argv) < 2:
-        print("usage: python3 tools/build_names.py path/to/names.zip")
+        print("usage: python3 tools/build_names.py path/to/names  (folder or zip)")
         sys.exit(1)
 
     # 1 + 2. read every year and add up the counts
     totals = {}  # name -> {"F": count, "M": count}
-    with zipfile.ZipFile(sys.argv[1]) as z:
-        for filename in z.namelist():
-            # files are called yob1880.txt ... yob2024.txt
-            if not filename.startswith("yob") or not filename.endswith(".txt"):
-                continue
-            year = int(filename[3:7])
-            if year < FROM_YEAR:
-                continue
-            with z.open(filename) as f:
-                for name, sex, count in csv.reader(io.TextIOWrapper(f, "utf-8")):
-                    name = name.lower()
-                    totals.setdefault(name, {"F": 0, "M": 0})
-                    totals[name][sex] += int(count)
+    source = Path(sys.argv[1])
+
+    def add_year(filename, f):
+        # files are called yob1880.txt ... yob2025.txt
+        year = int(filename[3:7])
+        if year < FROM_YEAR:
+            return
+        for name, sex, count in csv.reader(io.TextIOWrapper(f, "utf-8")):
+            name = name.lower()
+            totals.setdefault(name, {"F": 0, "M": 0})
+            totals[name][sex] += int(count)
+
+    if source.is_dir():
+        for path in sorted(source.glob("yob*.txt")):
+            with open(path, "rb") as f:
+                add_year(path.name, f)
+    else:
+        with zipfile.ZipFile(source) as z:
+            for filename in z.namelist():
+                base = Path(filename).name
+                if base.startswith("yob") and base.endswith(".txt"):
+                    with z.open(filename) as f:
+                        add_year(base, f)
 
     # 3. sort each name into a list
     woman, man, ambiguous = [], [], []
