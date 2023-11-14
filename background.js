@@ -58,9 +58,10 @@ async function iconData(name) {
 
 // 2. scanning --------------------------------------------------------------------
 async function runIn(tabId, opts) {
-  // only load the files once per page
-  const [{ result: loaded }] = await chrome.scripting.executeScript({ target: { tabId }, func: () => !!(globalThis.SP && globalThis.SP.run) })
-  if (!loaded) await chrome.scripting.executeScript({ target: { tabId }, files: READER_FILES })
+  // always load the files, even if the page already has an older copy from before
+  // an extension reload. otherwise the page keeps running the old code.
+  await chrome.scripting.executeScript({ target: { tabId }, func: () => { if (globalThis.SP && SP.clear) SP.clear() } })
+  await chrome.scripting.executeScript({ target: { tabId }, files: READER_FILES })
   // start it and don't wait: the page takes it from here and saves its own result
   await chrome.scripting.executeScript({ target: { tabId }, func: (o) => { globalThis.SP.run(o) }, args: [opts] })
 }
