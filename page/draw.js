@@ -200,8 +200,10 @@ function whyNote(p, isAuthor) {
     const girls = p.gender === 'woman' ? 'girls' : 'boys'
     lines.push(`guessed from the first name. the article never says.`)
     lines.push(`the name lists say this name goes to ${girls} at least 95% of the time. a guess, not a fact.`)
+    if (p.theyIgnored) lines.push(`also followed by "they". that could mean a group, so the name decided.`)
   } else if (they) {
-    lines.push(`the article uses "they", so they're not sorted into women or men.`)
+    const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
+    lines.push(said ? `the article says "${said}", so they're not sorted into women or men.` : `the article uses "they" and the name doesn't tell, so they're not sorted into women or men.`)
   } else {
     lines.push(`not gendered: the article doesn't say, and the first name doesn't tell.`)
   }

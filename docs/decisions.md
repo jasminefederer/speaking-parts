@@ -167,3 +167,16 @@ two causes. the article finder picked whichever container had the most paragraph
 
 **2026-12-10. every name label can be hovered.**
 the note says what decided the gender (the words, quoted: 'the article says so: "she", "mrs"'; or the name guess; or "they"; or nothing to go on), then whether they got to speak (with the number of quoted words, or "named, but never quoted"), then how they were introduced, if it counts as framed. the about line is now "hover a highlighted name to see why". the gap line in about ends "and these intersect".
+
+**2026-12-10. about: the gap line, again.**
+"gender is one gap among many. who gets heard is also shaped by factors like race, class, sexuality and disability, and they rarely act alone."
+
+**2026-12-10. "they" no longer overrides a name that tells us, and short names like sam are never guessed.**
+supersedes "singular they is a verifier rule" and the "no hand-picked unisex list" entry above. two changes, both about not getting people wrong in either direction.
+1. a "they" straight after "said" is often a group ("hughes said they would appeal"), so on its own it no longer overrides a name the lists are sure about. "tom hughes said they were worried" stays "man?" (dotted), and the hover note says "also followed by 'they'. that could mean a group, so the name decided." a repeated "they" does not change this: groups are referred to that way repeatedly too. "they" never makes a new person: it's only ever attached to someone already named, and a "they" in a later sentence is ignored.
+2. "they" does leave someone ungendered when the name doesn't tell us (an unisex name, an unfamiliar one, initials), or when the article says so in words: non-binary, genderqueer, genderfluid, agender, enby, they/them, within 40 characters before or 120 after the name. those words are boxed as the evidence and beat the name (but not a "he", "she" or "mr" about the same person).
+and a short hand-picked list (`neutralNames` in reader/words.js: sam, alex, max, jo, jess, nic, nat, sasha) is never guessed from. these are short forms of both a man's and a woman's name, so the us data's 95% rule called them one gender when anyone can be called them. this reverses "no hand-picked list" on purpose: a few names where the data is clearly misleading are worth an opinion, kept small and easy to edit. unisex names the data already catches (taylor, jordan, casey, charlie, chris, robin...) don't need listing. famous people (taylor swift) aren't handled specially: the reader only trusts the article's own words, never what a model "knows" about a name, so an article about her gets "she" from the text like anyone's.
+tests/they-check.cjs checks all of this (node tests/they-check.cjs). the test articles read exactly as before.
+
+**2026-12-10. nothing to say once chrome's ai is installed.**
+settings only mentions the built-in ai when there's something to do or know (not downloaded, downloading, or this computer can't run it). once it's ready, that line is empty and hidden.

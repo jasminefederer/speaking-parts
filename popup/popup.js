@@ -181,7 +181,7 @@ async function aiStatus() {
 async function showAiStatus() {
   const status = await aiStatus()
   const el = $('reader')
-  if (status === 'available') el.textContent = "using chrome's built-in ai for the most accurate reading."
+  if (status === 'available') el.textContent = '' // already installed: nothing to say
   else if (status === 'downloading') el.textContent = "chrome's built-in ai is downloading to this computer. in the meantime it's using simpler rules."
   else if (status === 'unavailable') el.textContent = "this computer can't run chrome's built-in ai, so it's using simpler rules."
   else {

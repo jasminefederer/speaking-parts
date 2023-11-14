@@ -49,7 +49,7 @@ it's free and it all happens on your computer. if your machine can run chrome's 
 
 - it's an experiment. it finds people by pattern-matching, so it misses some and invents a few. the boxes show you where.
 - gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.
-- if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. so sam and alex get guessed as men, jordan and casey don't get guessed at all.
+- if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. jordan, taylor and casey don't get guessed at all, and neither do short forms that stand for both a man's and a woman's name, like sam and alex.
 - the name lists are mostly us and european. names from elsewhere are more often left unknown, or guessed less well.
 - gender isn't binary. anyone the article calls "they", or that it can't tell, is left ungendered (a dashed grey box). nobody is forced into a column.
 - a "she" or "he" is matched to the nearest likely person. usually right, not always.
@@ -88,7 +88,7 @@ python3 tools/build_names.py names
 
 **what the script does**
 
-for the us data it adds up, for each name, how many babies were registered female and male since 1940 (so it matches people likely to be in the news). 95% or more one way is "woman" or "man". anything in between (jordan, casey...) is "ambiguous" and never guessed. there's no hand-picked unisex list, so sam and alex (over 95% boys in the us data) do get guessed, and the popup says so. names with under 200 babies are skipped, the numbers are too small to trust.
+for the us data it adds up, for each name, how many babies were registered female and male since 1940 (so it matches people likely to be in the news). 95% or more one way is "woman" or "man". anything in between (jordan, casey...) is "ambiguous" and never guessed. one short hand-picked list sits on top (`neutralNames` in `reader/words.js`): short forms of both a man's and a woman's name, like sam (samuel / samantha) and alex (alexander / alexandra), which the us data calls boys' names but anyone can have. it's an opinion, so it's small and easy to edit. names with under 200 babies are skipped, the numbers are too small to trust.
 
 for nam_dict it reads each line, keeps single first names, and calls a name "woman" or "man" only if all its entries agree. then the two lists are combined: if they contradict each other the name becomes ambiguous, if the us list says ambiguous it stays ambiguous, and if the us list has never heard of a name nam_dict fills the gap. the comments in `tools/build_names.py` and [docs/methodology.md](docs/methodology.md) go through it step by step.
 

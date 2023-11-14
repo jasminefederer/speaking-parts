@@ -40,8 +40,17 @@ SP.verify = function (reading, text, nlp) {
       if (m) evidence.push({ start: s.end + m[1].length, end: s.end + m[1].length + 4, word: m[2], gender: 'neutral', kind: 'they' })
     }
 
+    // words next to the name that say they're not a woman or a man ("non-binary actor sam smith")
+    const identity = []
+    for (const m of mentions.slice(0, 3)) {
+      const from = Math.max(0, m.start - 40), to = Math.min(len, m.end + 120)
+      const re = new RegExp('(?<![\\w-])(' + SP.words.identity.map((w) => w.replace(/[-/]/g, '\\$&')).join('|') + ')(?![\\w-])', 'gi')
+      let hit
+      while ((hit = re.exec(text.slice(from, to)))) identity.push({ start: from + hit.index, end: from + hit.index + hit[0].length, word: hit[0], gender: 'neutral', kind: 'they' })
+    }
+
     // decide gender
-    let gender = 'unknown', how = 'none', kept = []
+    let gender = 'unknown', how = 'none', kept = [], theyIgnored = 0
     const they = evidence.filter((e) => e.kind === 'they')
     const strong = evidence.filter((e) => e.kind === 'honorific' || e.kind === 'noun')
     const pronouns = evidence.filter((e) => e.kind === 'pronoun')
@@ -59,12 +68,16 @@ SP.verify = function (reading, text, nlp) {
     }
     if (how === 'text') {
       kept = evidence.filter((e) => e.gender === gender)
-    } else if (they.length) {
-      // the text calls them "they": leave them ungendered, and box the "they" to show why
-      kept = they
+    } else if (identity.length || (they.length && !SP.guessFromName(p.first, nlp))) {
+      // the text says they're not a woman or a man ("non-binary"), or calls them "they" and
+      // their name doesn't tell us either way: leave them ungendered, and box the words that show why
+      kept = [...identity, ...they]
     } else {
+      // a "they" straight after "said" is often a group ("Hughes said they would appeal"),
+      // so on its own it doesn't override a name that tells us. the name decides, and we remember
+      // the "they" so the hover note can say so.
       const guess = SP.guessFromName(p.first, nlp)
-      if (guess) { gender = guess; how = 'name' }
+      if (guess) { gender = guess; how = 'name'; theyIgnored = new Set(they.map((e) => e.start)).size }
     }
 
     // speech: has to be on the page and contain a speech verb (or "according to",
@@ -88,7 +101,7 @@ SP.verify = function (reading, text, nlp) {
     })
     const looks = (p.looks || []).filter((f) => inBounds(f) && same(slice(f), f.word) && SP.words.looks.includes(f.word.toLowerCase()))
 
-    people.push({ name: p.name, first: p.first, last: p.last, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0 })
+    people.push({ name: p.name, first: p.first, last: p.last, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0, theyIgnored })
   }
 
   // give each quote to whoever's speech sits right next to it, and count the

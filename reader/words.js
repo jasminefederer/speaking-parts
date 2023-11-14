@@ -8,6 +8,18 @@
 globalThis.SP = globalThis.SP || {}
 
 SP.words = {
+  // first names we never guess from, even though the us name data says they go one way.
+  // these are short forms of both a man's and a woman's name (sam: samuel / samantha,
+  // alex: alexander / alexandra, max: maxwell / maxine...), or used for people of any gender.
+  // anyone can be called these, so a name alone says nothing.
+  // hand-picked, so it's an opinion: edit freely, and log changes in docs/decisions.md.
+  // (names the data already calls unisex, like taylor, jordan and casey, aren't needed here.)
+  neutralNames: ['sam', 'alex', 'max', 'jo', 'jess', 'nic', 'nat', 'sasha'],
+
+  // words in an article that say someone isn't a woman or a man. "non-binary actor sam smith".
+  // when one of these sits next to a name, the text has told us, and nothing else is guessed.
+  identity: ['non-binary', 'nonbinary', 'enby', 'genderqueer', 'gender-queer', 'genderfluid', 'gender-fluid', 'agender', 'they/them'],
+
   // words that say "this person is a woman" or "this person is a man"
   // when they refer to that person.
   pronouns: {

@@ -471,6 +471,7 @@ SP.readWithRules = function (text, nlp) {
 SP.guessFromName = function (first, nlp) {
   if (!first) return null
   const f = first.toLowerCase()
+  if (SP.words.neutralNames.includes(f)) return null // sam, alex, max...: short for both a man's and a woman's name
   // two lists: the us data (data/names.js) and nam_dict (data/names-gfdl.js).
   // names either list calls ambiguous are never guessed, and that check comes first.
   if (!SP._nameSets) {
@@ -479,7 +480,7 @@ SP.guessFromName = function (first, nlp) {
     SP._nameSets = { woman: pick('woman'), man: pick('man'), ambiguous: pick('ambiguous') }
   }
   const sets = SP._nameSets
-  if (sets.ambiguous.has(f)) return null // sam, jordan, alex: we don't guess
+  if (sets.ambiguous.has(f)) return null // jordan, taylor, casey: we don't guess
   if (sets.woman.has(f)) return 'woman'
   if (sets.man.has(f)) return 'man'
   if (!nlp) return null

@@ -50,7 +50,7 @@ the plain version (`reader/rules.js`) uses a small free library called **comprom
 
 1. **the text says so.** a title in front (ms, mr, sir, dame), a gendered noun next to the name (actress, husband, mother), or a she/he that refers back to them. solid box.
 2. **the first name suggests it.** only when the text says nothing. dotted box with a "?". see step 7.
-3. **nobody knows.** dashed box. this includes anyone the text calls "they".
+3. **nobody knows.** dashed box. this includes anyone the text calls non-binary ("non-binary", "genderqueer"...), and anyone called "they" whose first name doesn't tell us either way.
 
 pronouns are the fiddly bit. to decide who a "she" means, the rules look back up to two sentences for the last named person who doesn't clash (not a "mr", not already known as a man). it's a guess, and we say so. pronouns inside quotation marks are skipped, because a "she" said by someone else isn't about the speaker.
 
@@ -60,7 +60,7 @@ when the text doesn't gender someone, the first name is the backup. this is the 
 
 two public lists, both built by `tools/build_names.py` and shipped as files in `data/`:
 
-- **us social security baby names** (public domain). for each name we add up how many babies since 1940 were registered girls and boys. 95% or more one way = woman or man. anything in between (jordan, casey) is "ambiguous" and never guessed. there's no hand-picked unisex list on top, so a name like sam or alex, which is over 95% boys in the us data, does get guessed. the popup says so. names with fewer than 200 babies are skipped, the numbers are too small.
+- **us social security baby names** (public domain). for each name we add up how many babies since 1940 were registered girls and boys. 95% or more one way = woman or man. anything in between (jordan, casey) is "ambiguous" and never guessed. on top of that there's one short hand-picked list (`neutralNames` in `reader/words.js`) of short forms that stand for both a man's and a woman's name (sam, alex, max, jo, jess, nic, nat, sasha), because the us data calls them boys' or girls' names but anyone can have them. they're never guessed. names with fewer than 200 babies are skipped, the numbers are too small.
 - **nam_dict by jörg michael**, from the python package gender-guesser. a hand-built list of first names from about 50 countries, which fills in names the us list has never seen (lots of european, middle-eastern, indian and east-asian names). it's under the gnu free documentation licence, so the names made from it live in their own file, `data/names-gfdl.js`, with the licence beside it.
 
 how the two are combined:

@@ -71,3 +71,5 @@ body { position: relative; min-height: 380px; }
 .panel .reset { margin-top: 12px; margin-bottom: 2px; }
 #forget-ask[hidden] { display: none; }
 #forget-yes { color: #ff6a3d; }
+
+#reader:empty { display: none; }
