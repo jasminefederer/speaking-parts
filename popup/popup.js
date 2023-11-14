@@ -59,8 +59,6 @@ async function main() {
   // which reader this computer can run
   showAiStatus()
 
-  $('version').textContent = 'speaking parts v' + chrome.runtime.getManifest().version
-
   $('forget').onclick = async (e) => {
     e.preventDefault()
     if (!confirm('forget everything you have read? this cannot be undone.')) return
@@ -103,13 +101,13 @@ function renderTotal(ledger) {
   if (!t) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
   $('total').innerHTML =
     t.main.map((l) => `<p>${l}</p>`).join('') +
-    `<p class="links"><a href="#" id="more-link">more numbers</a> · <span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>` +
-    `<div id="more" hidden>${t.more.map((l) => `<p>${l}</p>`).join('')}</div>`
-  $('more-link').onclick = (e) => { e.preventDefault(); $('more').hidden = !$('more').hidden }
+    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>` +
+    (t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '')
 }
 
 // the running total, as plain sentences. no charts.
-// returns { main, more, sure } (lists of html lines), or null if nothing's been read.
+// returns { main, authors, sure } (lists of html lines), or null if nothing's been read.
+// authors are a separate section: who wrote what you read isn't part of the test.
 function totals(ledger) {
   const n = ledger.length
   if (!n) return null
@@ -146,27 +144,31 @@ function totals(ledger) {
   }
   const byW = by('woman'), byM = by('man')
 
-  // the main view: the headline numbers only
+  // the main view
   const main = []
   main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}${solo ? ` ${solo} not tested (fewer than two people speak).` : ''}`)
   if (spAll) main.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
   if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
+  if (named) main.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
+  if (through.woman || through.man) main.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
+  if (looks.woman || looks.man) main.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
 
-  // behind "more numbers"
-  const more = []
-  if (named) more.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
-  if (through.woman || through.man) more.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
-  if (looks.woman || looks.man) more.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
-  if (auAll) more.push(`written by: <b>women ${pct(au.woman, auAll)}</b>, <span class="m">men ${pct(au.man, auAll)}</span>, not gendered ${pct(au.unknown, auAll)}.${noAuthor ? ` no author found on ${noAuthor} of ${withAuthorInfo.length}.` : ''}`)
-  else if (noAuthor) more.push(`no author found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
-  if (byW.spoke && byM.spoke) more.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
+  // authors, on their own at the bottom. counted one by one (an article has an author, or a few),
+  // so no percentages of "an article's author".
+  const authors = []
+  if (auAll) {
+    const bits = [s(au.woman, 'woman', 'women'), s(au.man, 'man', 'men')]
+    if (au.unknown) bits.push(`${au.unknown} not gendered`)
+    authors.push(`authors you've read: ${bits.join(', ')}.${noAuthor ? ` none found on ${noAuthor} of ${withAuthorInfo.length} articles.` : ''}`)
+  } else if (noAuthor) authors.push(`authors you've read: none found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
+  if (byW.spoke && byM.spoke) authors.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
 
   // the hover note on "how sure is this?"
   const sure = howAll
     ? `genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.`
     : 'no genders counted yet.'
 
-  return { main, more, sure }
+  return { main, authors, sure }
 }
 
 // ---------------------------------------------------------------------------

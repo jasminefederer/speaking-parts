@@ -123,3 +123,6 @@ a black readout joined to the thing by a dotted line in its colour, and on the p
 the main view is: articles read and passed, the women/men split of speakers, and the words share. the rest (named, through someone else, looks, who wrote it, the woman-author comparison) is behind "more numbers". the genders breakdown is a hover note.
 
 not built yet: a setting for where the box starts (small, full or hidden), and a "reset its position" control.
+
+**2026-12-10. no "more numbers" fold, and authors get their own section.**
+the popup's total is one list again: articles passed, the women/men split of speakers, the quoted-words share, named vs got to speak, and through-someone-else / looks when there are any. the percentage line for authors ("written by: women 67%...") is gone: an article has an author, or a few, not a percentage of one. authors are now a quiet section at the bottom of the tally, counted one by one ("authors you've read: 3 women, 0 men"), with the woman-author vs man-author comparison under it once there's enough to compare. the version line was dropped from settings, and the about link now reads "see more on github" with the logo.
