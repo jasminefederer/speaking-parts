@@ -145,3 +145,16 @@ the full corner box's text can be selected (pink with white letters, same as the
 
 **2026-12-10. back to "forget my reading", with a short warning.**
 the link says "forget my reading" again. the plain explanation sits behind the click, not under the link, so the panel stays quiet: "this clears the running count of every article you've read, and can't be undone." with "yes, forget it" / "cancel".
+
+**2026-12-10. three layers, three jobs.**
+the corner box is this article (small by default, click for detail, "–" to shrink, × when you're done). the toolbar popup is your tally (chrome closes it by itself when you go back to the page, so it can't get in the way). full results is a tab, opened from "full results →" under the tally. the corner box's full view now has one line linking the article to the pile: "across your reading: women 18% of speaking parts." (every other article you've read, so this one doesn't count twice.)
+
+**2026-12-10. highlights stay on after a scan.**
+the "boxes on/off" link is gone. × clears the page. auto mode is the exception: it still only shows the small box, and the full box has "show the highlights", because drawing on every article you open would be too much.
+
+**2026-12-10. full results is three findings, not a dashboard.**
+seen (women's share of the people named), heard (of the women named, how many got to speak, vs men), framed (of the women named, how many were introduced through someone else or by their looks, vs men). "heard" and "framed" are out of the people who appeared, because the point is that when women do appear, they're more often framed. each has a sentence and thin yellow / violet bars. the small print says how many articles it's based on and how much was guessed from names: "the more you read, the clearer the pattern." the "no charts" rule was relaxed for this page only: thin bars, no pie charts or tiles. other ideas (best / worst article links, by outlet, over time, export) are in docs/future.md with why they were left out.
+each scan now saves "framed" as one count per gender (through someone else or by looks, each person once). older entries add through + looks instead, capped at the number of women named.
+
+**2026-12-10. a shorter about.**
+why it matters (with the gmmp figure), the other gaps it doesn't count, that genders are predicted and can be wrong (especially gender-neutral names), and that the tally stays in this browser. the bechdel history lives in the readme.

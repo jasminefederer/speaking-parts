@@ -85,6 +85,8 @@ SP.score = function (verified) {
       words: byGender(people, (p) => p.words),
       through: byGender(people.filter((p) => p.through.length)),
       looks: byGender(people.filter((p) => p.looks.length)),
+      // introduced through someone else OR by their looks, each person counted once
+      framed: byGender(people.filter((p) => p.through.length || p.looks.length)),
       authors: byGender(verified.authors || []),
       how: {
         text: people.filter((p) => p.how === 'text').length,
@@ -92,6 +94,47 @@ SP.score = function (verified) {
         none: people.filter((p) => p.how === 'none').length,
       },
     },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// the findings: what your whole reading says, in three parts.
+//   seen    women's share of everyone named
+//   heard   of the women named, how many got to speak. same for men.
+//   framed  of the women named, how many were introduced through someone else
+//           or by their looks. same for men.
+// "heard" and "framed" are out of the people who appeared, so a small number of
+// women can't hide a high rate: if few women appear but most of those are
+// framed, that's what it says.
+// takes the saved ledger (one entry per article). returns null if it's empty.
+// ---------------------------------------------------------------------------
+SP.findings = function (ledger) {
+  if (!ledger.length) return null
+  const sum = (f) => ledger.reduce((a, e) => a + f(e.counts), 0)
+  const g3 = (f) => ({ woman: sum((c) => f(c).woman), man: sum((c) => f(c).man), unknown: sum((c) => f(c).unknown) })
+  const pct = (x, total) => (total ? Math.round((100 * x) / total) : 0)
+
+  const named = g3((c) => c.people)
+  const spoke = g3((c) => c.speakers)
+  // older entries don't have "framed": add up through + looks instead, never more than the people named
+  const framed = g3((c) => c.framed || {
+    woman: Math.min(c.people.woman, c.through.woman + c.looks.woman),
+    man: Math.min(c.people.man, c.through.man + c.looks.man),
+    unknown: 0,
+  })
+  const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), none: sum((c) => c.how.none) }
+  const namedAll = named.woman + named.man + named.unknown
+  const scored = ledger.filter((e) => e.scored)
+
+  return {
+    articles: ledger.length,
+    tested: scored.length,
+    passed: scored.filter((e) => e.pass).length,
+    seen: { woman: pct(named.woman, namedAll), man: pct(named.man, namedAll), unknown: pct(named.unknown, namedAll) },
+    heard: { woman: pct(spoke.woman, named.woman), man: pct(spoke.man, named.man) },
+    framed: { woman: pct(framed.woman, named.woman), man: pct(framed.man, named.man) },
+    named,
+    guessed: pct(how.name, how.text + how.name + how.none), // % of genders that came from first names
   }
 }
 

@@ -97,7 +97,9 @@ function renderTotal(ledger) {
   $('total').innerHTML =
     t.main.map((l) => `<p>${l}</p>`).join('') +
     (showAuthors && t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '') +
-    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>`
+    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span> · <a href="#" id="results-link">full results →</a></p>`
+  // full results opens in its own tab
+  $('results-link').onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
 }
 
 // the running total, as plain sentences. no charts.

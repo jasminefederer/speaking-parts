@@ -448,11 +448,8 @@ function act(name) {
   if (name === 'expand') { boxView = 'full'; renderBox() }
   if (name === 'shrink') { boxView = 'small'; renderBox() }
   if (name === 'close') SP.clear()
-  if (name === 'toggle') {
-    // not drawn yet (auto mode): draw them now. otherwise just hide or show them
-    if (quiet) return SP.reveal(article, verified, score, 'full')
-    if (layer) layer.classList.toggle('hidden')
-  }
+  // auto mode: the highlights aren't drawn yet, so draw them now
+  if (name === 'toggle' && quiet) SP.reveal(article, verified, score, 'full')
 }
 
 // "3 women, 6 men, 1 not gendered"
@@ -496,18 +493,24 @@ function renderBox() {
     chip.append(make('b', '', SP.verdictWord(score)),
       count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
   } else {
-    // the full box, top to bottom: verdict, rung, counts, the gap line if there is one, authors, boxes on/off
+    // the full box, top to bottom: verdict, rung, counts, across your reading, the gap line if there is one, authors
     chip = make('div', 'chip full')
     const ctl = make('span', 'ctl')
     ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
     chip.append(ctl, make('b', '', SP.verdict(score)), make('span', '', score.label))
     chip.append(make('i', 'gap-above', "this article's speaking parts, counted:"), make('span', '', countedText(c)))
+    // this article next to everything you've read (once there's more than this one)
+    if (boxArgs.across !== null) chip.append(make('i', '', `across your reading: women ${boxArgs.across}% of speaking parts.`))
     const gap = SP.gap(score.counts)
     if (gap) chip.append(make('span', 'heard', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`))
     chip.append(make('i', '', authorLine(verified.authors || [])))
-    const foot = make('span', 'foot')
-    foot.append(btn('toggle', quiet ? 'show the boxes' : 'boxes on/off', 'show or hide the boxes on the page'))
-    chip.append(foot)
+    // the highlights always stay on after a scan. only in auto mode, where they
+    // haven't been drawn yet, is there a link to draw them
+    if (quiet) {
+      const foot = make('span', 'foot')
+      foot.append(btn('toggle', 'show the highlights', 'draw the highlights on the page'))
+      chip.append(foot)
+    }
   }
 
   chip.addEventListener('pointerdown', startDrag)
@@ -524,11 +527,14 @@ function renderBox() {
 
 // the corner box for an article. view: 'small' (the default) or 'full'
 SP.chip = async function (article, verified, score, quiet, view = 'small') {
-  boxArgs = { article, verified, score, quiet }
+  const { settings = {}, ledger = [] } = await chrome.storage.local.get(['settings', 'ledger'])
+  if (boxAt === undefined) boxAt = settings.boxAt || null
+  // women's share of speaking parts across every other article you've read.
+  // null until there's at least one other article to compare with.
+  const others = ledger.filter((e) => e.url !== article.url)
+  const sp = others.reduce((a, e) => ({ w: a.w + e.counts.speakers.woman, all: a.all + e.counts.speakers.woman + e.counts.speakers.man + e.counts.speakers.unknown }), { w: 0, all: 0 })
+  const across = sp.all ? Math.round((100 * sp.w) / sp.all) : null
+  boxArgs = { article, verified, score, quiet, across }
   boxView = view
-  if (boxAt === undefined) {
-    const { settings = {} } = await chrome.storage.local.get('settings')
-    boxAt = settings.boxAt || null
-  }
   renderBox()
 }

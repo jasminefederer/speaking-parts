@@ -1,0 +1,26 @@
+# ideas for later
+
+things that came up and were left out on purpose, with why. not a to-do list.
+
+## left out because they cut against the point
+
+- **links to the "best" and "worst" articles.** the vision says it's not a scorecard for journalists, and single articles are allowed to be what they are. a "worst article" link is naming and shaming, and the reader is pattern-matching, so a wrong reading would look like a verdict. and it isn't clear what "good" would even mean: more women quoted isn't automatically a better article.
+- **results by outlet.** same problem: it turns into a scorecard for publications.
+- **a list of every article read, with its verdict.** same again.
+
+## left out because they don't serve the finding yet
+
+- **results over time** (is my reading changing?). maybe once people have months of reading saved.
+- **export my data** (a csv file). useful for research or teaching, not for the everyday tool.
+- **word shares, averages, the ladder spread** in full results. true, but they don't add to the three findings (seen, heard, framed).
+
+## method ideas that need more care first
+
+- **framed by character, not just looks.** words that diminish someone's personality or competence ("feisty", "bubbly", "shrill", "hysterical", "bossy", "ditzy"). it fits the point (things that make women smaller), but the list is much more a matter of opinion than looks words, and many of the words are used neutrally too ("emotional speech", "a determined campaign"). only worth doing with a published word list to cite, and checked against real articles for false alarms. it would go in method.md and decisions.md.
+- **spoken on behalf of.** someone else speaking for her ("her husband said she was devastated", "friends say she", "a spokesperson for her family said"). it fits the point, but it's hard to catch reliably: it needs to know who "she" is, and spokespeople speak for powerful men all the time without it diminishing anyone. high risk of counting the wrong thing. would need its own test articles first.
+
+## interface ideas
+
+- **a setting for how the corner box starts** (small, full or hidden), and a "put it back in the corner" button.
+- **the side panel** instead of a tab for full results. sleeker, but it squeezes the article narrower.
+- **every name label hoverable**, not just the "?" ones, showing what decided the gender ("the article says 'she'").
