@@ -23,4 +23,3 @@ things that came up and were left out on purpose, with why. not a to-do list.
 
 - **a setting for how the corner box starts** (small, full or hidden), and a "put it back in the corner" button.
 - **the side panel** instead of a tab for full results. sleeker, but it squeezes the article narrower.
-- **every name label hoverable**, not just the "?" ones, showing what decided the gender ("the article says 'she'").

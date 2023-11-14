@@ -161,3 +161,9 @@ why it matters (with the gmmp figure), the other gaps it doesn't count, that gen
 
 **2026-12-10. about, final wording.**
 the gap line is a short "things like" list (race, class, sexuality and disability, often at once) so it doesn't pretend to be complete. a line on gender not being binary: "they" and unknown people are counted as people, not sorted into women or men. privacy says what actually happens: the tally stays in this browser and isn't linked to any account. the github line doesn't invite forks yet, because no licence has been chosen. the settings and about panels now grow with their text instead of scrolling inside the popup.
+
+**2026-12-10. names from "more stories" rails were being read.**
+two causes. the article finder picked whichever container had the most paragraph text, and a page's <main> contains the <article>, so <main> won and everything in it was read, rails included. it now takes the innermost container holding 80%+ of the most text. and lists of headlines (list items, headings, "read more" lines) slipped through: any block that's more than 60% link text is now skipped, since a headline pointing at another story is nearly all link and an article paragraph almost never is. more rail names were added to the skip list (trending, popular, read next, up next, more stories, teaser...). tests/sidebar.html is a page with an unmarked rail: the old code read all five rail names, the new code reads none, and the demo page still reads correctly.
+
+**2026-12-10. every name label can be hovered.**
+the note says what decided the gender (the words, quoted: 'the article says so: "she", "mrs"'; or the name guess; or "they"; or nothing to go on), then whether they got to speak (with the number of quoted words, or "named, but never quoted"), then how they were introduced, if it counts as framed. the about line is now "hover a highlighted name to see why". the gap line in about ends "and these intersect".

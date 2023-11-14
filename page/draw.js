@@ -40,9 +40,9 @@ const CSS = `
 .box.dashed .tag { background: var(--ink); color: var(--c); outline: 1px dashed var(--c); }
 .box.author .tag { background: var(--ink); color: var(--c); outline: 1px solid var(--c); }
 .box.on .tag { animation: tag-in .5s .25s ease-out both; }
-/* the "woman?" / "man?" labels can be hovered for a note on how the guess was made.
+/* every name label can be hovered for a note on what decided it.
    only the little label, never the box, so you can still click the page underneath. */
-.tag.guess { pointer-events: auto; cursor: help; }
+.tag.why { pointer-events: auto; cursor: help; }
 @keyframes tag-in { from { opacity: 0; transform: translateY(4px) scaleX(.4); transform-origin: left; } to { opacity: 1; transform: none; } }
 
 .under { position: absolute; pointer-events: none; height: 0; border-bottom: 1.5px solid var(--c); opacity: 0; transition: opacity .6s; }
@@ -168,8 +168,8 @@ function marksFor(verified) {
     const c = `var(--${p.gender})`
     const s = style[p.how]
     const label = word[p.gender] + (p.how === 'name' ? '?' : '') + (p.speaks ? ' · speaks' : ' · silent')
-    const guess = p.how === 'name' ? p.gender : null
-    p.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: s + (i ? ' thin' : ''), c, tag: i ? null : label, guess }))
+    const note = whyNote(p, false)
+    p.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: s + (i ? ' thin' : ''), c, tag: i ? null : label, note }))
     for (const e of p.evidence) marks.push({ ...e, type: 'box', cls: (e.kind === 'they' ? 'dashed' : 'solid') + ' thin', c })
     for (const sp of p.speech) if (sp.kind !== 'continued') marks.push({ ...sp, type: 'under', cls: '', c })
     for (const q of p.quotes) marks.push({ ...q, type: 'under', cls: 'quote', c })
@@ -181,19 +181,38 @@ function marksFor(verified) {
   for (const a of verified.authors || []) {
     const c = `var(--${a.gender})`
     const label = 'author · ' + word[a.gender] + (a.how === 'name' ? '?' : '')
-    const guess = a.how === 'name' ? a.gender : null
-    a.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: style[a.how] + ' author' + (i ? ' thin' : ''), c, tag: i ? null : label, guess }))
+    const note = whyNote(a, true)
+    a.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: style[a.how] + ' author' + (i ? ' thin' : ''), c, tag: i ? null : label, note }))
     for (const e of a.evidence) marks.push({ ...e, type: 'box', cls: (e.kind === 'they' ? 'dashed' : 'solid') + ' thin', c })
   }
   return marks
 }
 
-// what you see when you hover a "?" label.
-function guessNote(gender) {
-  const girls = gender === 'woman' ? 'girls' : 'boys'
-  return `guessed from the first name. the article never says.\n` +
-    `the name lists say this name goes to ${girls} at least 95% of the time, so unisex names like sam can still get guessed.\n` +
-    `a guess, not a fact.`
+// what you see when you hover a name's label: what decided their gender,
+// then whether they got to speak, then how they were introduced.
+function whyNote(p, isAuthor) {
+  const lines = []
+  const they = (p.evidence || []).some((e) => e.kind === 'they')
+  if (p.how === 'text') {
+    const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3)
+    lines.push(words.length ? `the article says so: ${words.map((w) => `"${w}"`).join(', ')}.` : 'the article says so.')
+  } else if (p.how === 'name') {
+    const girls = p.gender === 'woman' ? 'girls' : 'boys'
+    lines.push(`guessed from the first name. the article never says.`)
+    lines.push(`the name lists say this name goes to ${girls} at least 95% of the time. a guess, not a fact.`)
+  } else if (they) {
+    lines.push(`the article uses "they", so they're not sorted into women or men.`)
+  } else {
+    lines.push(`not gendered: the article doesn't say, and the first name doesn't tell.`)
+  }
+  if (isAuthor) {
+    lines.push('wrote the article. not a speaking part.')
+  } else {
+    lines.push(p.speaks ? (p.words ? `speaks: ${p.words} quoted words.` : 'speaks.') : 'named, but never quoted.')
+    for (const f of p.through || []) lines.push(`introduced as "${f.word.toLowerCase()}".`)
+    if ((p.looks || []).length) lines.push(`described by looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
+  }
+  return lines.join('\n')
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +286,7 @@ function build(article, marks, on) {
         const tag = document.createElement('span')
         tag.className = 'tag'
         tag.textContent = m.tag
-        if (m.guess) { tag.classList.add('guess'); gloss(tag, guessNote(m.guess), m.c) }
+        if (m.note) { tag.classList.add('why'); gloss(tag, m.note, m.c) }
         el.appendChild(tag)
       }
       first = false

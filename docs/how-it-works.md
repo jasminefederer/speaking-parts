@@ -49,7 +49,7 @@ page ──> find the article ──> read it ──> verify ──> score ─�
 - `data/names.js` and `data/names-gfdl.js`: the first-name lists (us data, and nam_dict). built by `tools/build_names.py`. the second one is gfdl licensed, see `data/LICENSE-GFDL.txt`.
 - how each step was built and why: [methodology.md](methodology.md).
 - `tools/make_icons.py`: draws the toolbar icons.
-- `tests/`: `node tests/run.cjs` runs the rules reader on the test articles. `node tests/ai-check.cjs` feeds the verifier fake ai answers, lies included. `tests/demo.html` is a fake news page that runs the real thing without installing it.
+- `tests/`: `node tests/run.cjs` runs the rules reader on the test articles. `node tests/ai-check.cjs` feeds the verifier fake ai answers, lies included. `tests/demo.html` is a fake news page that runs the real thing without installing it. `tests/sidebar.html` checks that names in a "more stories" rail next to the article aren't read (open it in chrome: it says pass or fail).
 
 ## words you might get asked about
 

@@ -12,7 +12,7 @@ globalThis.SP = globalThis.SP || {}
 
 // bits of a page that are never the article
 SP.NOT_ARTICLE = 'nav, aside, footer, form, button, figure, script, style, noscript, [role="complementary"], [aria-hidden="true"], [hidden]'
-SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|outbrain|taboola|sidebar|footer|signup|paywall)/i
+SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|outbrain|taboola|sidebar|footer|signup|paywall|trending|popular|read-?next|up-?next|more-?stories|more-?from|also-?read|you-?may|you-?might|teaser|story-?list|right-?rail|side-?rail)/i
 
 function paragraphText(el) {
   let n = 0
@@ -20,14 +20,31 @@ function paragraphText(el) {
   return n
 }
 
-// the element that holds the article body
+// how much of a block's text is link text. a list of headlines pointing at other
+// stories is nearly all links; a paragraph of an article almost never is.
+function linkShare(el) {
+  const all = el.textContent.trim().length
+  if (!all) return 0
+  let linked = 0
+  for (const a of el.querySelectorAll('a')) linked += a.textContent.trim().length
+  return linked / all
+}
+
+// the element that holds the article body.
+// a page's <main> usually contains the <article>, so it always has at least as
+// much text, and "most text wins" would pick <main> and read its "more stories"
+// too. so: of the candidates holding nearly all the text (80%+ of the most),
+// take the innermost one.
 function pickRoot(doc) {
-  let best = null, bestScore = 500
-  for (const el of doc.querySelectorAll('[itemprop="articleBody"], article, [role="main"], main')) {
-    const score = paragraphText(el)
-    if (score > bestScore) { best = el; bestScore = score }
+  const cands = [...doc.querySelectorAll('[itemprop="articleBody"], article, [role="main"], main')]
+    .map((el) => ({ el, score: paragraphText(el) }))
+    .filter((c) => c.score > 500)
+  if (cands.length) {
+    const top = Math.max(...cands.map((c) => c.score))
+    const good = cands.filter((c) => c.score >= top * 0.8)
+    return good.find((c) => !good.some((o) => o !== c && c.el.contains(o.el))).el
   }
-  if (best) return best
+  let best = null, bestScore = 500
   // no helpful tags: find the parent that holds the most paragraph text
   const parents = new Map()
   for (const p of doc.querySelectorAll('p')) {
@@ -148,6 +165,8 @@ SP.findArticle = function (doc) {
     // a block that is (or sits in) a byline, or is a short "by ..." line, is the author's
     const inAuthor = authorEls.some((a) => a.contains(b) || (b.contains(a) && t.length <= 200))
     if (inAuthor || (/^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
+    // mostly link text: a headline pointing at another story, not this one
+    if (linkShare(b) > 0.6) return false
     return !skip(b, root)
   })
 
