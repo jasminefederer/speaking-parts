@@ -158,3 +158,6 @@ each scan now saves "framed" as one count per gender (through someone else or by
 
 **2026-12-10. a shorter about.**
 why it matters (with the gmmp figure), the other gaps it doesn't count, that genders are predicted and can be wrong (especially gender-neutral names), and that the tally stays in this browser. the bechdel history lives in the readme.
+
+**2026-12-10. about, final wording.**
+the gap line is a short "things like" list (race, class, sexuality and disability, often at once) so it doesn't pretend to be complete. a line on gender not being binary: "they" and unknown people are counted as people, not sorted into women or men. privacy says what actually happens: the tally stays in this browser and isn't linked to any account. the github line doesn't invite forks yet, because no licence has been chosen. the settings and about panels now grow with their text instead of scrolling inside the popup.

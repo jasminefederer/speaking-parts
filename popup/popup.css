@@ -55,7 +55,8 @@ a:hover { color: var(--ink); }
 
 /* settings and about: cover the whole popup, scroll if they have to */
 body { position: relative; min-height: 380px; }
-.panel { position: absolute; inset: 0; top: 40px; overflow-y: auto; background: var(--bg);
+/* it starts under the title and grows with its text (the popup gets taller), so nothing scrolls out of sight */
+.panel { position: absolute; left: 0; right: 0; top: 40px; min-height: calc(100% - 40px); background: var(--bg);
   padding: 14px 16px 12px; font-size: 10px; line-height: 1.55; color: var(--dim); }
 .panel[hidden] { display: none; }
 .panel .head { color: var(--dim); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
