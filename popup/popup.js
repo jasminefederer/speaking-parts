@@ -54,6 +54,8 @@ async function main() {
   // which reader this computer can run
   showAiStatus()
 
+  $('version').textContent = 'speaking parts v' + chrome.runtime.getManifest().version
+
   // about
   if (REPO_URL) {
     const a = document.createElement('a')
