@@ -103,13 +103,15 @@ function renderTotal(ledger) {
   if (!t) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
   $('total').innerHTML =
     t.main.map((l) => `<p>${l}</p>`).join('') +
-    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>` +
-    (t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '')
+    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span>` +
+    (t.authors.length ? ` · <a href="#" id="authors-link">authors</a>` : '') + `</p>` +
+    (t.authors.length ? `<div class="authors" hidden>${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '')
+  if (t.authors.length) $('authors-link').onclick = (e) => { e.preventDefault(); $('total').querySelector('.authors').hidden = !$('total').querySelector('.authors').hidden }
 }
 
 // the running total, as plain sentences. no charts.
 // returns { main, authors, sure } (lists of html lines), or null if nothing's been read.
-// authors are a separate section: who wrote what you read isn't part of the test.
+// authors are tucked behind an "authors" link: who wrote what you read isn't part of the test.
 function totals(ledger) {
   const n = ledger.length
   if (!n) return null
@@ -148,7 +150,7 @@ function totals(ledger) {
 
   // the main view
   const main = []
-  main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}${solo ? ` ${solo} not tested (fewer than two people speak).` : ''}`)
+  main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}`)
   if (spAll) main.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
   if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
   if (named) main.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)

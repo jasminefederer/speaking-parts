@@ -129,3 +129,7 @@ the popup's total is one list again: articles passed, the women/men split of spe
 
 **2026-12-10. settings is a panel like about, and the reader menu is gone.**
 the reader is always chrome's built-in ai if the computer can run it, the rules if not. no menu to choose from. settings now holds one plain line about it ("for more accurate results, download chrome's built-in ai to this computer. it's free, a few gb, and only once.", or a note that this computer can't run it) and "forget my reading". settings and about both open as panels over the popup, so the main view is the scan, this page, the tally, auto-scan and two links. an old saved reader choice is cleared when the popup opens so it can't stick with no way to change it. `tests/demo.html` still sets 'rules' and 'compare' directly for testing.
+
+**2026-12-10. authors are behind an "authors" link, the "not tested" count is gone from the tally, selected text is hot pink.**
+"authors" sits next to "how sure is this?" and opens the author lines in place, closed by default. "N not tested (fewer than two people speak)" was dropped from the popup's total: "1 of 2 passed" already says it counts tested articles, and the corner box still says NOT TESTED on a page where it applies. selected text in the popup is hot pink (#ff2e93) with white letters. the page's own text selection is not touched: nothing on the page is changed.
+README: the bylines credit was wrong. its repo describes a mock paywall after 10 articles in a row by men, not a running count of authors' gender. fixed.

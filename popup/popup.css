@@ -39,10 +39,14 @@ a:hover { color: var(--ink); }
 
 .links { margin-top: 2px; }
 
-/* authors: a separate, quieter section at the bottom of the tally */
-.authors { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; color: var(--dim); }
+/* authors: part of the tally, but folded away until you click "authors" */
+.authors { color: var(--dim); margin-top: 6px; }
+.authors[hidden] { display: none; }
 .authors p { margin-bottom: 4px; }
 .authors b { color: var(--dim); }
+
+/* selected text: hot pink, white letters */
+::selection { background: #ff2e93; color: #fff; }
 
 /* "how sure is this?": a hover note in the same style as the page's notes.
    a black readout, joined to the words by a dotted line. */
