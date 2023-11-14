@@ -66,7 +66,7 @@ body { position: relative; min-height: 380px; }
 .close[hidden] { display: none; }
 .close:hover { color: var(--ink); }
 
-/* reset my tally: a plain link, then a plain question with yes / cancel */
+/* forget my reading: a plain link, then a plain warning with yes / cancel */
 .panel .reset { margin-top: 12px; margin-bottom: 2px; }
-#forget-ask[hidden], #forget-note[hidden] { display: none; }
+#forget-ask[hidden] { display: none; }
 #forget-yes { color: #ff6a3d; }

@@ -67,8 +67,8 @@ async function main() {
     renderTotal(ledger)
   }
 
-  // reset my tally: asks first, in the panel, with yes / cancel
-  const ask = (open) => { $('forget-ask').hidden = !open; $('forget-note').hidden = open; $('forget').hidden = open }
+  // forget my reading: asks first, in the panel, with yes / cancel
+  const ask = (open) => { $('forget-ask').hidden = !open; $('forget').hidden = open }
   $('forget').onclick = (e) => { e.preventDefault(); ask(true) }
   $('forget-no').onclick = (e) => { e.preventDefault(); ask(false) }
   $('forget-yes').onclick = async (e) => {

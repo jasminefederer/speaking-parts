@@ -142,3 +142,6 @@ the link sits under a plain line saying what it does ("clears the running count 
 
 **2026-12-10. selected text is hot pink in the corner box too.**
 the full corner box's text can be selected (pink with white letters, same as the popup). to keep that possible, only the verdict line drags the full box. the small one-line box still drags from anywhere, since there's nothing in it to select.
+
+**2026-12-10. back to "forget my reading", with a short warning.**
+the link says "forget my reading" again. the plain explanation sits behind the click, not under the link, so the panel stays quiet: "this clears the running count of every article you've read, and can't be undone." with "yes, forget it" / "cancel".
