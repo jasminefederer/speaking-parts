@@ -105,6 +105,9 @@ function totals(ledger) {
   // who wrote what you read. older entries (from before authors were counted) have no author counts.
   const au = { woman: sum((c) => (c.authors ? c.authors.woman : 0)), man: sum((c) => (c.authors ? c.authors.man : 0)), unknown: sum((c) => (c.authors ? c.authors.unknown : 0)) }
   const auAll = au.woman + au.man + au.unknown
+  // articles with no author found are counted on their own, so they can't quietly skew the percentages
+  const withAuthorInfo = ledger.filter((e) => Array.isArray(e.authors)) // older entries predate author counting
+  const noAuthor = withAuthorInfo.filter((e) => !e.authors.length).length
   // do women get quoted more when a woman wrote it? only articles whose authors are all women, or all men
   const by = (g) => {
     const mine = ledger.filter((e) => e.counts.authors && e.counts.authors[g] > 0 && e.counts.authors[g] === e.counts.authors.woman + e.counts.authors.man + e.counts.authors.unknown)
@@ -121,7 +124,8 @@ function totals(ledger) {
   if (named) lines.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
   if (through.woman || through.man) lines.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
   if (looks.woman || looks.man) lines.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
-  if (auAll) lines.push(`written by: <b>women ${pct(au.woman, auAll)}</b>, <span class="m">men ${pct(au.man, auAll)}</span>, not gendered ${pct(au.unknown, auAll)}.`)
+  if (auAll) lines.push(`written by: <b>women ${pct(au.woman, auAll)}</b>, <span class="m">men ${pct(au.man, auAll)}</span>, not gendered ${pct(au.unknown, auAll)}.${noAuthor ? ` no author found on ${noAuthor} of ${withAuthorInfo.length}.` : ''}`)
+  else if (noAuthor) lines.push(`no author found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
   if (byW.spoke && byM.spoke) lines.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
   if (howAll) lines.push(`<span class="small">genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.</span>`)
   return lines.map((l) => `<p>${l}</p>`).join('')

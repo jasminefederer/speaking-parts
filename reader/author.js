@@ -92,7 +92,7 @@
       if (w) add(w[1])
     }
     for (const h of hints || []) {
-      for (const piece of String(h).split(/\s*(?:,|&|\band\b|;|\|)\s*/i)) add(piece)
+      for (const piece of String(typeof h === 'string' ? h : h.name).split(/\s*(?:,|&|\band\b|;|\|)\s*/i)) add(piece)
     }
     return [...found.values()]
   }
@@ -119,8 +119,8 @@
       const saysSo = /^about the authors?\b/i.test(line.text.trim())
       const lastLines = i >= lines.length - 2 && line.text.length <= 400
       if (afterHeading || saysSo || known.has(name.toLowerCase()) || lastLines) {
-        if (afterHeading) out.push({ start: prev.start, end: prev.end })
-        out.push({ start: line.start, end: line.end })
+        if (afterHeading) out.push({ start: prev.start, end: prev.end, kinds: ['bio'] })
+        out.push({ start: line.start, end: line.end, kinds: ['bio'] })
       }
     })
     return out
@@ -128,11 +128,12 @@
 
   // overlapping spans become one
   SP.mergeRegions = function (regions) {
-    const sorted = regions.filter((r) => r && r.end > r.start).map((r) => ({ start: r.start, end: r.end })).sort((a, b) => a.start - b.start)
+    // each span remembers where it came from: 'page' (the byline / author box in the html) or 'bio' (a blurb spotted in the text)
+    const sorted = regions.filter((r) => r && r.end > r.start).map((r) => ({ start: r.start, end: r.end, kinds: r.kinds || ['page'] })).sort((a, b) => a.start - b.start)
     const out = []
     for (const r of sorted) {
       const last = out[out.length - 1]
-      if (last && r.start <= last.end) last.end = Math.max(last.end, r.end)
+      if (last && r.start <= last.end) { last.end = Math.max(last.end, r.end); last.kinds = [...new Set([...last.kinds, ...r.kinds])] }
       else out.push(r)
     }
     return out
@@ -162,7 +163,20 @@
         if (r && m.index + m[0].length <= r.end) mentions.push({ start: m.index, end: m.index + m[0].length })
       }
       const parts = name.split(/\s+/).filter((w) => !/^(jr|sr)\.?$/i.test(w))
-      return { name, first: parts[0], last: parts[parts.length - 1], gender: 'unknown', how: 'none', mentions, evidence: [], source: mentions.length ? 'page' : 'metadata' }
+      // where did we learn this person is an author?
+      //   jsonld / meta / rel / link: the page's own tags (hints). page: a byline or author box. bio: a blurb found in the text.
+      const signals = []
+      const key = name.toLowerCase()
+      for (const h of hints || []) {
+        const hint = typeof h === 'string' ? { name: h, source: 'meta' } : h
+        if (String(hint.name).toLowerCase().split(/\s*(?:,|&|\band\b|;|\|)\s*/i).includes(key) && !signals.includes(hint.source)) signals.push(hint.source)
+      }
+      for (const m of mentions) for (const kind of inRegion(m.start).kinds || ['page']) if (!signals.includes(kind)) signals.push(kind)
+      // high: the page's tags AND the words on screen agree. medium: one of them, from the page's own markup. low: only a blurb in the text.
+      const tagged = signals.some((s) => ['jsonld', 'meta', 'rel', 'link'].includes(s))
+      const onScreen = signals.includes('page')
+      const confidence = tagged && mentions.length ? 'high' : tagged || onScreen ? 'medium' : 'low'
+      return { name, first: parts[0], last: parts[parts.length - 1], gender: 'unknown', how: 'none', mentions, evidence: [], source: mentions.length ? 'page' : 'metadata', signals, confidence }
     })
 
     for (const a of authors) {

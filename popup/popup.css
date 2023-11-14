@@ -34,3 +34,7 @@ a:hover { color: var(--ink); }
 #about { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; font-size: 10px; line-height: 1.5; }
 #about[hidden] { display: none; }
 #about a { color: var(--woman); }
+#about .head { color: var(--ink); margin-top: 10px; }
+#about ul { margin: 0 0 8px; padding: 0; list-style: none; }
+#about li { margin-bottom: 5px; padding-left: 10px; text-indent: -10px; }
+#about li::before { content: "- "; }

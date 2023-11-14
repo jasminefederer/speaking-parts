@@ -82,7 +82,7 @@ SP.remember = async function (article, verified, score) {
     title: article.title,
     at: new Date().toISOString(),
     reader: verified.reader,
-    authors: (verified.authors || []).map((a) => ({ name: a.name, gender: a.gender, how: a.how })),
+    authors: (verified.authors || []).map((a) => ({ name: a.name, gender: a.gender, how: a.how, confidence: a.confidence, signals: a.signals })),
     rung: score.rung,
     scored: score.scored,
     pass: score.pass,

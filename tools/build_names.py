@@ -34,7 +34,7 @@ what it does, step by step:
   2. adds up, for every name, how many babies were registered F and M
      (only from 1940 on, so the list matches people likely to be in the news)
   3. keeps a name as "woman" if at least 95% were registered F, "man" if at
-     least 95% M, and "ambiguous" otherwise (jordan, alex...). rare names
+     least 95% M, and "ambiguous" otherwise (jordan, casey...). rare names
      (fewer than 200 babies) are skipped.
 
   nam_dict

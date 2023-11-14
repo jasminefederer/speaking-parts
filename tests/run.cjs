@@ -61,7 +61,7 @@ for (const file of files) {
   }
   for (const a of verified.authors) {
     const style = { text: 'solid ', name: 'dotted', none: 'dashed' }[a.how]
-    console.log(`   ${style}  ${a.name.padEnd(18)} ${a.gender.padEnd(8)} AUTHOR (${a.source})${a.evidence.length ? '  evidence: ' + a.evidence.map(q).join(' ') : ''}`)
+    console.log(`   ${style}  ${a.name.padEnd(18)} ${a.gender.padEnd(8)} AUTHOR (${a.confidence}: ${a.signals.join('+') || 'none'})${a.evidence.length ? '  evidence: ' + a.evidence.map(q).join(' ') : ''}`)
   }
   if (verified.dropped.length) console.log('   dropped: ' + verified.dropped.map((d) => `${d.name}: ${d.why}`).join('; '))
 }

@@ -62,7 +62,7 @@ python3 tools/build_names.py names
 
 **what the script does**
 
-for the us data it adds up, for each name, how many babies were registered female and male since 1940 (so it matches people likely to be in the news). 95% or more one way is "woman" or "man". anything in between (jordan, alex...) is "ambiguous" and never guessed. names with under 200 babies are skipped, the numbers are too small to trust.
+for the us data it adds up, for each name, how many babies were registered female and male since 1940 (so it matches people likely to be in the news). 95% or more one way is "woman" or "man". anything in between (jordan, casey...) is "ambiguous" and never guessed. there's no hand-picked unisex list, so sam and alex (over 95% boys in the us data) do get guessed, and the popup says so. names with under 200 babies are skipped, the numbers are too small to trust.
 
 for nam_dict it reads each line, keeps single first names, and calls a name "woman" or "man" only if all its entries agree. then the two lists are combined: if they contradict each other the name becomes ambiguous, if the us list says ambiguous it stays ambiguous, and if the us list has never heard of a name nam_dict fills the gap. the comments in `tools/build_names.py` and [docs/methodology.md](docs/methodology.md) go through it step by step.
 

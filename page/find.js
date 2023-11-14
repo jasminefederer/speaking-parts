@@ -52,10 +52,28 @@ function skip(el, root) {
 SP.AUTHOR_SEL = '[rel~="author"], [itemprop="author"], [class*="byline" i], [class*="author" i], [id*="byline" i], [id*="author" i], [data-testid*="byline" i], [data-testid*="author" i]'
 SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|promo|share|social|outbrain|taboola)/i
 
+// links to an author's page (/author/..., /profile/...) work the same on any site.
+// a link inside a paragraph is more likely a source or a related story, so those are ignored.
+const AUTHOR_LINK = 'a[href*="/author/"], a[href*="/authors/"], a[href*="/contributor/"], a[href*="/contributors/"], a[href*="/profile/"], a[href*="/by/"]'
+function authorLinks(scope) {
+  const out = []
+  for (const a of scope.querySelectorAll(AUTHOR_LINK)) {
+    if (out.length >= 3) break
+    const t = a.textContent.trim()
+    if (!t || t.length > 60 || a.closest('p, li, blockquote') || !a.getClientRects().length) continue
+    let bad = false
+    for (let e = a; e && e !== scope; e = e.parentElement) {
+      if (SP.NOT_AUTHOR_NAMES.test((typeof e.className === 'string' ? e.className : '') + ' ' + e.id)) { bad = true; break }
+    }
+    if (!bad) out.push(a)
+  }
+  return out
+}
+
 function authorElements(root) {
   // look in the article and the page section around it, not the whole page
   const scope = root.closest('main, [role="main"]') || root.parentElement || root
-  const found = []
+  const found = [...authorLinks(scope)] // a link to an author page is on screen, so it can be boxed
   for (const el of scope.querySelectorAll(SP.AUTHOR_SEL)) {
     const t = el.textContent.trim()
     if (!t || t.length > 600) continue // empty, or too big to be a byline or a blurb
@@ -69,17 +87,34 @@ function authorElements(root) {
   return found.filter((el) => !found.some((o) => o !== el && o.contains(el))) // outermost only
 }
 
-// author names the page states outright: meta tags, structured data, rel=author
-function authorHints(doc) {
+// author names the page states outright, each with where it came from:
+//   jsonld  structured data the publisher writes for search engines (the most dependable)
+//   meta    meta tags (sometimes a publisher name or a url, so checked)
+//   rel     rel=author / itemprop=author markup
+//   link    a link to an author page (/author/..., /profile/...), outside the article's paragraphs
+function authorHints(doc, scope) {
   const out = []
-  const push = (v) => { if (typeof v === 'string' && v.trim() && !/^https?:/i.test(v.trim())) out.push(v.trim()) }
-  for (const m of doc.querySelectorAll('meta[name="author" i], meta[property="article:author" i], meta[name="parsely-author" i], meta[name="dc.creator" i], meta[name="sailthru.author" i]')) push(m.content)
+  const seen = new Set()
+  const push = (v, source) => {
+    if (typeof v !== 'string') return
+    const name = v.trim()
+    if (!name || /^https?:/i.test(name) || seen.has(source + name.toLowerCase())) return
+    seen.add(source + name.toLowerCase())
+    out.push({ name, source })
+  }
+  for (const m of doc.querySelectorAll('meta[name="author" i], meta[property="article:author" i], meta[name="parsely-author" i], meta[name="dc.creator" i], meta[name="sailthru.author" i]')) push(m.content, 'meta')
 
+  // json-ld: only people. "author": {"@type": "Organization", "name": "The Guardian"} is the publisher, not a person.
+  const isPerson = (a) => { const t = [].concat(a['@type'] || 'Person').join(' '); return /Person/i.test(t) && !/Organi[sz]ation/i.test(t) }
   const walk = (node) => {
     if (!node || typeof node !== 'object') return
     if (Array.isArray(node)) return node.forEach(walk)
-    if (node.author) {
-      for (const a of [].concat(node.author)) push(typeof a === 'string' ? a : a && a.name)
+    for (const key of ['author', 'creator']) {
+      if (!node[key]) continue
+      for (const a of [].concat(node[key])) {
+        if (typeof a === 'string') push(a, 'jsonld')
+        else if (a && typeof a === 'object' && isPerson(a)) push(a.name, 'jsonld')
+      }
     }
     if (node['@graph']) walk(node['@graph'])
   }
@@ -89,9 +124,11 @@ function authorHints(doc) {
 
   for (const el of doc.querySelectorAll('[rel~="author"], [itemprop="author"] [itemprop="name"]')) {
     const t = el.textContent.trim()
-    if (t.length < 60) push(t)
+    if (t.length < 60) push(t, 'rel')
   }
-  return [...new Set(out)]
+
+  for (const a of authorLinks(scope || doc)) push(a.textContent.trim(), 'link')
+  return out
 }
 
 SP.findArticle = function (doc) {
@@ -135,7 +172,7 @@ SP.findArticle = function (doc) {
       // for spaces (same length, so the positions still line up)
       text += node.nodeValue.replace(/[\n\r\t]/g, ' ')
     }
-    if (isAuthor && text.length > blockStart) authorRegions.push({ start: blockStart, end: text.length })
+    if (isAuthor && text.length > blockStart) authorRegions.push({ start: blockStart, end: text.length, kinds: ['page'] })
   }
 
   return {
@@ -143,7 +180,7 @@ SP.findArticle = function (doc) {
     text,
     map,
     authorRegions, // spans of `text` that belong to the author
-    authorHints: authorHints(doc), // names the page's metadata gives
+    authorHints: authorHints(doc, root.closest('main, [role="main"]') || root.parentElement || root), // names the page's metadata gives, with their source
     url: location.href.split('#')[0],
     host: location.hostname.replace(/^www\./, ''),
     title: doc.title,

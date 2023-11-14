@@ -44,8 +44,8 @@ it's a few gigabytes. there's a "download it" link in the popup; scanning never 
 **2026-12-10. headlines in title case are skipped when looking for new names.**
 "Chancellor Sets Out Plan" kept turning into a person. people in headlines are nearly always in the body too.
 
-**2026-12-10. first-name list: us social security data, 95% one way, at least 200 births since 1940, plus an explicit ambiguous list.**
-sam, jordan, alex stay unknown. us data is a known skew; that's why guesses are dotted and counted separately. you download the zip by hand (their site blocks scripts).
+**2026-12-10. first-name list: us social security data, 95% one way, at least 200 births since 1940.**
+names below 95% (jordan, casey) stay unknown. (this entry used to say there was a hand-made ambiguous list keeping sam and alex unknown too. there never was one. see the entry on the 95% rule further down.) us data is a known skew; that's why guesses are dotted and counted separately. you download the zip by hand (their site blocks scripts).
 
 **2026-12-10. boxes are drawn in a separate layer, the page is never edited.**
 editing the page (wrapping names in tags) can break news sites built with react and friends. a see-through layer on top can't.
@@ -91,3 +91,15 @@ authorship is a real signal for this experiment, so the "no author gender" call 
 
 **2026-12-10. the author blurb was being read as a silent man.**
 "about the author: joshua carroll is a writer and journalist" sits inside the article text, so the reader found a named man who never speaks and boxed him as "man? · silent". bylines and bios are now set aside before reading. the bio rule is deliberately narrow (a line that starts with a name, then "is/was ...", with a job word like writer or editor, and either a known author's name, an "about the author" heading, or one of the last two lines) so a source introduced as "x is a journalist" mid-article isn't swallowed.
+
+**2026-12-10. the 95% rule is the only rule for name guesses. no hand-picked unisex list. disclosed instead.**
+sam and alex are over 95% boys in the us data, so they get guessed as men. a hand-picked list of "unisex" names would just be our opinion (why sam and not charlie?), and the 95% rule fits in one sentence. so instead of patching it, it's disclosed: hovering a "woman?" or "man?" label explains the guess, and the popup's about section is now "about & limits", a short list of what the machine can get wrong (name guesses, us/european skew, they and non-binary, pronouns, missed quotes, authors, the ai reader). it stays folded away so the rest of the ui stays quiet. only the label can be hovered, never the box, so the page underneath still works.
+
+**2026-12-10. authors are found by ranking signals, not by taking any name near the word "author".**
+the page's own tags are the most dependable and work the same on any site: structured data (json-ld, people only, so a publisher listed as the author is ignored), meta tags, rel=author, and a link to an author page (/author/, /contributors/, /profile/...) that sits outside the article's paragraphs. byline class names and "by x" text are weaker because every site names things differently, and an "about the author" blurb is the weakest. each author keeps which signals found them and a confidence: high (the page's tags and the words on screen agree), medium (one of them), low (only a blurb in the text). checked on a real new yorker article, where all four signals agreed, and on bechdel's own blog, which publishes no author at all, only commenters' names, which are ignored.
+
+**2026-12-10. "no author found" is counted, not hidden.**
+a blog post with no byline used to just show nothing, which would quietly skew the author percentages. the corner chip now says "written by: no author found" and the popup counts those articles separately. it's not the same as "not gendered", which means we found the author but couldn't tell.
+
+**2026-12-10. name threshold stays at 95%.**
+checked against the us data: 90% would guess 886 more names (+2.8 points of people covered), mostly ones where about 1 in 10 went the other way (logan, cameron, courtney, jean...). a wrong guess about someone's gender is worse here than a grey box. revisit once we've counted how many real authors come out grey. paid name services (gender-api) are out: they cost money and send names off the computer.

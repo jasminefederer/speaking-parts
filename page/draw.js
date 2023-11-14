@@ -40,6 +40,9 @@ const CSS = `
 .box.dashed .tag { background: var(--ink); color: var(--c); outline: 1px dashed var(--c); }
 .box.author .tag { background: var(--ink); color: var(--c); outline: 1px solid var(--c); }
 .box.on .tag { animation: tag-in .5s .25s ease-out both; }
+/* the "woman?" / "man?" labels can be hovered for a note on how the guess was made.
+   only the little label, never the box, so you can still click the page underneath. */
+.tag.guess { pointer-events: auto; cursor: help; }
 @keyframes tag-in { from { opacity: 0; transform: translateY(4px) scaleX(.4); transform-origin: left; } to { opacity: 1; transform: none; } }
 
 .under { position: absolute; pointer-events: none; height: 0; border-bottom: 1.5px solid var(--c); opacity: 0; transition: opacity .6s; }
@@ -135,7 +138,8 @@ function marksFor(verified) {
     const c = `var(--${p.gender})`
     const s = style[p.how]
     const label = word[p.gender] + (p.how === 'name' ? '?' : '') + (p.speaks ? ' · speaks' : ' · silent')
-    p.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: s + (i ? ' thin' : ''), c, tag: i ? null : label }))
+    const guess = p.how === 'name' ? p.gender : null
+    p.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: s + (i ? ' thin' : ''), c, tag: i ? null : label, guess }))
     for (const e of p.evidence) marks.push({ ...e, type: 'box', cls: (e.kind === 'they' ? 'dashed' : 'solid') + ' thin', c })
     for (const sp of p.speech) if (sp.kind !== 'continued') marks.push({ ...sp, type: 'under', cls: '', c })
     for (const q of p.quotes) marks.push({ ...q, type: 'under', cls: 'quote', c })
@@ -147,10 +151,20 @@ function marksFor(verified) {
   for (const a of verified.authors || []) {
     const c = `var(--${a.gender})`
     const label = 'author · ' + word[a.gender] + (a.how === 'name' ? '?' : '')
-    a.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: style[a.how] + ' author' + (i ? ' thin' : ''), c, tag: i ? null : label }))
+    const guess = a.how === 'name' ? a.gender : null
+    a.mentions.forEach((m, i) => marks.push({ ...m, type: 'box', cls: style[a.how] + ' author' + (i ? ' thin' : ''), c, tag: i ? null : label, guess }))
     for (const e of a.evidence) marks.push({ ...e, type: 'box', cls: (e.kind === 'they' ? 'dashed' : 'solid') + ' thin', c })
   }
   return marks
+}
+
+// what you see when you hover a "?" label.
+// the browser's own little tooltip: no new ui, and it only shows if you go looking.
+function guessNote(gender) {
+  const girls = gender === 'woman' ? 'girls' : 'boys'
+  return `guessed from the first name. the article never says.\n` +
+    `the name lists say this name goes to ${girls} at least 95% of the time, so unisex names like sam can still get guessed.\n` +
+    `a guess, not a fact. more under "about & limits" in the popup.`
 }
 
 // make the boxes for every mark (hidden until the line reaches them)
@@ -174,6 +188,7 @@ function build(article, marks, on) {
         const tag = document.createElement('span')
         tag.className = 'tag'
         tag.textContent = m.tag
+        if (m.guess) { tag.classList.add('guess'); tag.title = guessNote(m.guess) }
         el.appendChild(tag)
       }
       first = false
@@ -267,7 +282,7 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // "written by: a woman" / "written by: a man?, not gendered"
 function authorLine(authors) {
-  if (!authors.length) return ''
+  if (!authors.length) return 'written by: no author found'
   const word = { woman: 'a woman', man: 'a man', unknown: 'not gendered' }
   return 'written by: ' + authors.map((a) => word[a.gender] + (a.how === 'name' ? '?' : '')).join(', ')
 }

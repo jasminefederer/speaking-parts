@@ -22,13 +22,23 @@
         <option value="compare">reader: compare both (test mode)</option>
       </select>
     </p>
-    <p class="dim"><a href="#" id="forget">forget my reading</a> · <a href="#" id="about-link" title="what is this, and how wrong can it be?">about</a></p>
+    <p class="dim"><a href="#" id="forget">forget my reading</a> · <a href="#" id="about-link" title="what is this, and how wrong can it be?">about &amp; limits</a></p>
     <div id="about" class="dim" hidden>
       <p>speaking parts reads the article you're on and counts who gets quoted, who is only spoken about, and who is introduced as someone's wife.</p>
-      <p>it's an experiment. it finds people with pattern-matching and a name list, so it will get things wrong, and the boxes show where.</p>
       <p>it also notes who wrote the article, as a separate count. the author isn't a source, so they never count as a speaking part or change the score.</p>
-      <p>when an article doesn't say someone's gender, it guesses from their first name. that's a dotted box with a "?". a probability, not a fact, and gender isn't binary.</p>
       <p>everything happens on your computer. nothing is sent anywhere.</p>
+      <p class="head">what it can get wrong</p>
+      <ul>
+        <li>it's an experiment. it finds people by pattern-matching, so it misses some and invents a few. the boxes show you where.</li>
+        <li>gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.</li>
+        <li>if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. so sam and alex get guessed as men, jordan and casey don't get guessed at all.</li>
+        <li>the name lists are mostly us and european. names from elsewhere are more often left unknown, or guessed less well.</li>
+        <li>gender isn't binary. anyone the article calls "they", or that it can't tell, is left ungendered (a dashed grey box). nobody is forced into a column.</li>
+        <li>a "she" or "he" is matched to the nearest likely person. usually right, not always.</li>
+        <li>quotes with unusual wording get missed.</li>
+        <li>authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed (the popup counts those), and an author's gender is often a name guess too.</li>
+        <li>the ai reader, when your chrome has one, can be wrong as well. anything it claims has to be found on the page or it's thrown out.</li>
+      </ul>
       <p id="repo"></p>
     </div>
   </footer>
