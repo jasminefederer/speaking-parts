@@ -31,7 +31,9 @@ also:
 
 black, monospace, small. a button, then plain sentences. no charts, no bars, no scores out of ten.
 
-"41 articles read. 6 passed. speaking parts: women 19%, men 74%..."
+"41 articles read. 6 of 38 passed the speaking parts test. speaking parts: women 19%, men 74%..."
+
+the verdict verb is in caps ("FAILS the speaking parts test") so a fail reads as the article failing, not the extension. settings and about are folded away: the main view is the button, this page, the total and the auto-scan box.
 
 ## tone
 

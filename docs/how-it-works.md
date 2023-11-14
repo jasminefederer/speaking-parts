@@ -28,14 +28,14 @@ page ──> find the article ──> read it ──> verify ──> score ─�
 
 3. **verify** (`reader/verify.js`). the important bit. it checks every claim against the page, using the word lists in `reader/words.js`. a gender word has to be on our lists and actually on the page. speech has to contain a speech verb. then it decides gender the same way for everyone: the text first (solid box), the first name second (dotted), otherwise unknown (dashed).
 
-4. **score** (`reader/score.js`). puts the article on the ladder:
+4. **score** (`reader/score.js`). puts the article on the ladder of the speaking parts test:
    1. no women named
-   2. women named, none speak
+   2. women named, but no speaking parts
    3. a woman speaks, but through someone else
-   4. one woman speaks as herself
-   5. two women speak as themselves (pass)
+   4. one woman with a speaking part
+   5. two women with speaking parts (passes)
 
-   fewer than two people speaking = solo source, not scored.
+   fewer than two people speaking = not tested. `SP.verdict` writes the headline ("FAILS the speaking parts test"), and `SP.gap` checks for "named isn't the same as heard".
 
 5. **draw** (`page/draw.js`). the scan line and the boxes, in a see-through layer over the page. the page itself is never edited. the author gets a box with an inverted "author" label so it can't be read as a speaking part.
 

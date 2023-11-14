@@ -60,9 +60,12 @@ const CSS = `
   border: 1px solid #34342f; padding: 7px 9px; opacity: .94; transition: opacity .4s; }
 .chip.faint { opacity: .45; }
 .chip:hover { opacity: 1; }
-.chip b { font-weight: 400; color: var(--woman); }
+.chip b, .chip span, .chip i { display: block; }
+.chip b { font-weight: 400; color: var(--woman); letter-spacing: .04em; }
 .chip i { font-style: normal; color: #8b8a83; }
-.chip .x { float: right; margin-left: 10px; color: #8b8a83; }
+.chip .gap-above { margin-top: 6px; }
+.chip .heard { margin-top: 4px; }
+.chip .x { display: inline; float: right; margin-left: 10px; color: #8b8a83; }
 .chip .x:hover { color: #ecebe4; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -294,13 +297,37 @@ SP.chip = function (article, verified, score, quiet) {
   const speakers = c.woman + c.man + c.unknown
   const chip = document.createElement('div')
   chip.className = 'chip'
-  const line1 = score.scored ? score.label + (score.pass ? '. pass.' : '.') : 'solo source, not scored.'
-  const line2 = `${speakers} speak${speakers === 1 ? 's' : ''}: ${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
-  const by = authorLine(verified.authors || [])
-  chip.innerHTML = '<span class="x" title="clear">×</span><b></b><br><span></span>' + (by ? '<br><i></i>' : '')
-  chip.querySelector('b').textContent = line1
-  chip.querySelector('b + br + span').textContent = quiet ? line2 + ' · click to see' : line2
-  if (by) chip.querySelector('i').textContent = by
+  // the box, top to bottom:
+  //   FAILS the speaking parts test          <- the verdict
+  //   women named, but no speaking parts     <- the rung
+  //   this article's speaking parts, counted:
+  //   0 women, 4 men, 1 not gendered
+  //   named isn't the same as heard. ...     <- only when there's a clear gap
+  //   written by: a woman
+  const counted = speakers
+    ? `${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
+    : 'nobody is quoted'
+  const gap = SP.gap(score.counts)
+  const lines = [
+    ['b', SP.verdict(score)],
+    ['span', score.label],
+    ['i', "this article's speaking parts, counted:", 'gap-above'],
+    ['span', counted],
+  ]
+  if (gap) lines.push(['span', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`, 'heard'])
+  lines.push(['i', authorLine(verified.authors || [])])
+  if (quiet) lines.push(['i', 'click to see'])
+
+  // built with textContent, never innerHTML, so nothing from the article can sneak in as code
+  const x = document.createElement('span')
+  x.className = 'x'; x.title = 'clear'; x.textContent = '×'
+  chip.appendChild(x)
+  for (const [tag, text, cls] of lines) {
+    const el = document.createElement(tag)
+    el.textContent = text
+    if (cls) el.className = cls
+    chip.appendChild(el)
+  }
   chip.title = quiet ? 'speaking parts: click to see the reading' : 'speaking parts: click to hide or show the boxes'
   chip.addEventListener('click', (e) => {
     if (e.target.classList.contains('x')) return SP.clear()

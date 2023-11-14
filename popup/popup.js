@@ -1,11 +1,8 @@
 // the popup: a button, this page's result, and your running total in plain sentences.
+// settings and about are folded away so the main view stays quiet.
 
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
-
-// put your github repo address here once it exists, e.g. 'https://github.com/you/speaking-parts'.
-// the link in the about box stays hidden until you do.
-const REPO_URL = ''
 
 main()
 
@@ -16,16 +13,16 @@ async function main() {
 
   // this page, if it's been read before
   const here = ledger.find((e) => e.url === url.split('#')[0])
-  if (here) $('here').textContent = 'this page: ' + verdict(here)
+  if (here) showHere(here)
 
   // scan
   $('scan').onclick = async () => {
     if (!/^https?:/.test(url) || /chromewebstore\.google\.com|chrome\.google\.com\/webstore/.test(url)) {
-      $('here').textContent = "chrome doesn't let extensions read this page."
+      say("chrome doesn't let extensions read this page.")
       return
     }
     const res = await chrome.runtime.sendMessage({ type: 'scan', tabId: tab.id })
-    if (res && !res.ok) { $('here').textContent = "couldn't read this page. " + (res.why || ''); return }
+    if (res && !res.ok) { say("couldn't read this page. " + (res.why || '')); return }
     window.close() // get out of the way so you can watch the scan
   }
 
@@ -44,8 +41,15 @@ async function main() {
     }
   }
 
-  // reader choice
-  $('mode').value = settings.reader || 'auto'
+  // settings and about open and close from the links under the total
+  $('settings-link').onclick = (e) => { e.preventDefault(); $('settings').hidden = !$('settings').hidden }
+  $('about-link').onclick = (e) => { e.preventDefault(); $('about').hidden = false }
+  $('about-close').onclick = (e) => { e.preventDefault(); $('about').hidden = true }
+
+  // reader choice. "compare" (test mode) isn't offered here any more: it only
+  // prints to the console. tests/demo.html still uses it. if it's still saved
+  // from before, the menu just shows the default.
+  $('mode').value = settings.reader === 'rules' ? 'rules' : 'auto'
   $('mode').onchange = async (e) => {
     const { settings = {} } = await chrome.storage.local.get('settings')
     await chrome.storage.local.set({ settings: { ...settings, reader: e.target.value } })
@@ -56,30 +60,39 @@ async function main() {
 
   $('version').textContent = 'speaking parts v' + chrome.runtime.getManifest().version
 
-  // about
-  if (REPO_URL) {
-    const a = document.createElement('a')
-    a.href = REPO_URL; a.target = '_blank'; a.textContent = 'method and code on github'
-    $('repo').appendChild(a)
-  }
-  $('about-link').onclick = (e) => {
-    e.preventDefault()
-    $('about').hidden = !$('about').hidden
-  }
-
   $('forget').onclick = async (e) => {
     e.preventDefault()
     if (!confirm('forget everything you have read? this cannot be undone.')) return
     await chrome.storage.local.remove('ledger')
     $('total').innerHTML = totals([])
-    $('here').textContent = ''
+    say('')
   }
 }
 
-function verdict(e) {
-  const label = SP.RUNGS[e.rung]
-  if (!e.scored) return label + '. solo source, not scored.'
-  return label + (e.pass ? '. pass.' : '. fail.')
+// a single plain line where this page's result goes
+function say(text) {
+  $('here').replaceChildren()
+  if (!text) return
+  const p = document.createElement('p')
+  p.className = 'dim'
+  p.textContent = text
+  $('here').appendChild(p)
+}
+
+// this page's result, if it's been read before:
+//   FAILS the speaking parts test
+//   women named, but no speaking parts
+//   named isn't the same as heard. ...   (only when there's a clear gap)
+function showHere(e) {
+  const gap = SP.gap(e.counts)
+  const lines = [['verdict', SP.verdict(e)], ['dim', SP.RUNGS[e.rung]]]
+  if (gap) lines.push(['heard', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`])
+  $('here').replaceChildren(...lines.map(([cls, text]) => {
+    const p = document.createElement('p')
+    p.className = cls
+    p.textContent = text
+    return p
+  }))
 }
 
 // the running total, as a few sentences. no charts.
@@ -120,7 +133,7 @@ function totals(ledger) {
   const byW = by('woman'), byM = by('man')
 
   const lines = []
-  lines.push(`${s(n, 'article')} read. ${scored.length} scored, <b>${passed.length} passed</b>.${solo ? ` ${s(solo, 'solo source')}.` : ''}`)
+  lines.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}${solo ? ` ${solo} not tested (fewer than two people speak).` : ''}`)
   if (spAll) lines.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
   if (wAll) lines.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
   if (named) lines.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
@@ -146,11 +159,11 @@ async function aiStatus() {
 async function showAiStatus() {
   const status = await aiStatus()
   const el = $('reader')
-  if (status === 'available') el.textContent = 'on-device ai: ready.'
-  else if (status === 'downloading') el.textContent = 'on-device ai: downloading. using the rules for now.'
-  else if (status === 'unavailable') el.textContent = "on-device ai: this computer can't run it. using the rules."
+  if (status === 'available') el.textContent = "reading with chrome's built-in ai."
+  else if (status === 'downloading') el.textContent = "chrome's built-in ai is downloading. using the rules for now."
+  else if (status === 'unavailable') el.textContent = "reading with the rules. this computer can't run chrome's built-in ai."
   else {
-    el.innerHTML = 'on-device ai: not downloaded. using the rules. <a href="#" id="get">download it</a> (free, a few gb, once).'
+    el.innerHTML = 'reading with the rules. for better reading, <a href="#" id="get">download chrome\'s built-in ai</a> (free, a few gb, once, stays on this computer).'
     $('get').onclick = async (e) => {
       e.preventDefault()
       await startAiDownloadIfNeeded()
@@ -166,12 +179,12 @@ async function startAiDownloadIfNeeded() {
     const session = await LanguageModel.create({
       ...AI_OPTIONS,
       monitor(m) {
-        m.addEventListener('downloadprogress', (e) => { $('reader').textContent = `on-device ai: downloading ${Math.round(e.loaded * 100)}%. keep this open or come back later.` })
+        m.addEventListener('downloadprogress', (e) => { $('reader').textContent = `chrome's built-in ai: downloading ${Math.round(e.loaded * 100)}%. keep this open or come back later.` })
       },
     })
     session.destroy()
     showAiStatus()
   } catch (e) {
-    $('reader').textContent = "on-device ai: the download didn't start. using the rules."
+    $('reader').textContent = "the download didn't start. reading with the rules."
   }
 }

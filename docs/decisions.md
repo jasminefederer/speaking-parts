@@ -103,3 +103,12 @@ a blog post with no byline used to just show nothing, which would quietly skew t
 
 **2026-12-10. name threshold stays at 95%.**
 checked against the us data: 90% would guess 886 more names (+2.8 points of people covered), mostly ones where about 1 in 10 went the other way (logan, cameron, courtney, jean...). a wrong guess about someone's gender is worse here than a grey box. revisit once we've counted how many real authors come out grey. paid name services (gender-api) are out: they cost money and send names off the computer.
+
+**2026-12-10. it's called the speaking parts test, and a fail says what failed.**
+"fail." on its own in the popup read like the extension had broken. and it isn't really the bechdel test (that asks if two women talk to each other about something other than a man; this counts who gets quoted). so the verdict is now "PASSES / FAILS the speaking parts test", verb in caps, and the bechdel test is credited as the starting idea in the about panel and readme. the ladder was reworded to match: "women named, but no speaking parts", "one woman with a speaking part", "two women with speaking parts". "solo source, not scored" became "NOT TESTED: fewer than two people speak". the rules behind each rung didn't change.
+
+**2026-12-10. "named isn't the same as heard".**
+a second line next to the verdict, for when women get named and then not asked. it shows when women's share of the people quoted is 15+ points below their share of the people named, with at least 4 people named and 2 quoted (with fewer, one quote swings it). it's separate from pass/fail, so an article can pass and still get it. 15 points is a judgement call, not from a study. revisit once there's a real reading history to check it against.
+
+**2026-12-10. the popup was cut down.**
+the corner box gets a heading: "this article's speaking parts, counted:". in the popup, settings (reader choice, the chrome ai status and download, forget my reading, version) fold away behind a "settings" link. auto-scan stays on the main view. about is a panel over the popup, cut to a few lines plus a link to the repo, and the full "what it can get wrong" list moved to the readme. it adds one line: gender is one gap among many, and race, class, sexuality and disability aren't counted. "compare both (test mode)" is gone from the menu: it only printed to the console. tests/demo.html still uses it.

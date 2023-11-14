@@ -31,10 +31,21 @@ select { font: inherit; color: var(--dim); background: var(--bg); border: 0; pad
 a { color: var(--dim); }
 a:hover { color: var(--ink); }
 
-#about { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; font-size: 10px; line-height: 1.5; }
+/* this page's result: verdict in caps, then the rung, then the gap line if there is one */
+#here { margin-bottom: 4px; }
+#here p { margin-bottom: 2px; }
+#here .verdict { color: var(--woman); letter-spacing: .04em; }
+#here .heard { margin-top: 4px; }
+
+#settings { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; }
+#settings[hidden] { display: none; }
+
+/* about: covers the whole popup, scrolls if it has to */
+body { position: relative; min-height: 380px; }
+#about { position: absolute; inset: 0; overflow-y: auto; background: var(--bg);
+  padding: 14px 16px 12px; font-size: 10px; line-height: 1.55; color: var(--dim); }
 #about[hidden] { display: none; }
+#about .head { color: var(--ink); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
 #about a { color: var(--woman); }
-#about .head { color: var(--ink); margin-top: 10px; }
-#about ul { margin: 0 0 8px; padding: 0; list-style: none; }
-#about li { margin-bottom: 5px; padding-left: 10px; text-indent: -10px; }
-#about li::before { content: "- "; }
+#about .close { position: absolute; top: 10px; right: 14px; font-size: 14px; color: var(--dim); text-decoration: none; }
+#about .close:hover { color: var(--ink); }

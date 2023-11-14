@@ -1,13 +1,15 @@
-// the test itself. takes the verified people and puts the article on a rung.
+// the speaking parts test. takes the verified people and puts the article on a rung.
+// (it's after the bechdel test, but it isn't the bechdel test: it counts who
+// gets quoted, not who talks to whom. so it has its own name.)
 //
 //   1  no women named
-//   2  women named, none speak
+//   2  women named, but no speaking parts
 //   3  a woman speaks, but through someone else (or her looks)
-//   4  one woman speaks as herself
-//   5  two women speak as themselves  <- pass
+//   4  one woman with a speaking part
+//   5  two women with speaking parts  <- pass
 //
-// if fewer than two people speak, it's a solo source: we still say which rung
-// it reached, but it isn't scored. its speaking parts still go in the total.
+// if fewer than two people speak, it isn't tested: we still say which rung
+// it reached, but it doesn't pass or fail. its speaking parts still go in the total.
 //
 // the author is counted separately (counts.authors) and never changes the rung.
 
@@ -15,10 +17,35 @@ globalThis.SP = globalThis.SP || {}
 
 SP.RUNGS = {
   1: 'no women named',
-  2: 'women named, none speak',
+  2: 'women named, but no speaking parts',
   3: 'a woman speaks, but through someone else',
-  4: 'one woman speaks as herself',
-  5: 'two women speak as themselves',
+  4: 'one woman with a speaking part',
+  5: 'two women with speaking parts',
+}
+
+// the headline, shared by the popup and the corner box. the verb is in caps so
+// "FAILS" reads as the article failing, not the extension.
+// takes anything with .scored and .pass (a score, or a saved ledger entry).
+SP.verdict = function (s) {
+  if (!s.scored) return 'NOT TESTED: fewer than two people speak'
+  return (s.pass ? 'PASSES' : 'FAILS') + ' the speaking parts test'
+}
+
+// "named isn't the same as heard": women are a clearly smaller share of the
+// people quoted than of the people named: women are mentioned, then not asked.
+// it sits alongside pass/fail, so an article can pass and still get it
+// (say 6 women named, 2 quoted, while all 4 men named are quoted).
+// only checked with 4+ people named and 2+ quoted: with fewer, one quote swings
+// the percentages too much to mean anything. "clearly" = 15 points or more.
+// takes counts (from a score, or a saved ledger entry). returns null if it doesn't apply.
+SP.gap = function (counts) {
+  const all = (c) => c.woman + c.man + c.unknown
+  const named = all(counts.people), quoted = all(counts.speakers)
+  if (named < 4 || quoted < 2 || !counts.people.woman) return null
+  const namedPct = Math.round((100 * counts.people.woman) / named)
+  const quotedPct = Math.round((100 * counts.speakers.woman) / quoted)
+  if (namedPct - quotedPct < 15) return null
+  return { namedPct, quotedPct }
 }
 
 SP.score = function (verified) {

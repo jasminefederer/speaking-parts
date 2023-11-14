@@ -10,6 +10,18 @@ one article doesn't tell you much. a few hundred do.
 
 a 1985 comic strip rule by alison bechdel: a film passes if it has at least two women in it, who talk to each other, about something other than a man. tiny, blunt, and telling when you apply it to hundreds of films. speaking parts does the same thing to news. more in [docs/context.md](docs/context.md), or https://en.wikipedia.org/wiki/Bechdel_test.
 
+it isn't the bechdel test, though. it counts who gets quoted, not who talks to whom, so the extension calls its version **the speaking parts test**:
+
+1. no women named
+2. women named, but no speaking parts
+3. a woman speaks, but through someone else
+4. one woman with a speaking part
+5. two women with speaking parts (passes)
+
+fewer than two people quoted and it isn't tested.
+
+separately, when women are a clearly smaller share of the people quoted than of the people named, it says so: "named isn't the same as heard."
+
 ## what you see
 
 press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender. solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
@@ -32,6 +44,20 @@ it's free and it all happens on your computer. if your machine can run chrome's 
 ## the method
 
 [docs/method.md](docs/method.md). it's the point of the whole thing.
+
+## what it can get wrong
+
+- it's an experiment. it finds people by pattern-matching, so it misses some and invents a few. the boxes show you where.
+- gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.
+- if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. so sam and alex get guessed as men, jordan and casey don't get guessed at all.
+- the name lists are mostly us and european. names from elsewhere are more often left unknown, or guessed less well.
+- gender isn't binary. anyone the article calls "they", or that it can't tell, is left ungendered (a dashed grey box). nobody is forced into a column.
+- a "she" or "he" is matched to the nearest likely person. usually right, not always.
+- quotes with unusual wording get missed.
+- authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed (the popup counts those), and an author's gender is often a name guess too.
+- the ai reader, when your chrome has one, can be wrong as well. anything it claims has to be found on the page or it's thrown out.
+
+and the big one: gender is one gap among many. race, class, sexuality, disability and more shape who gets heard in the news too, often at once. this only counts one of them. it doesn't try to guess anyone's race or sexuality from their name, because it couldn't do that honestly.
 
 ## try it without installing
 

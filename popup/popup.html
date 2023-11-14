@@ -8,42 +8,41 @@
   <p class="name">speaking parts</p>
 
   <button id="scan">scan this page</button>
-  <p id="here" class="dim"></p>
+  <div id="here"></div>
 
   <div id="total"></div>
 
   <footer>
     <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
-    <p id="reader" class="dim"></p>
-    <p class="dim">
-      <select id="mode" title="which reader to use">
-        <option value="auto">reader: ai if it can, rules if not</option>
-        <option value="rules">reader: rules only</option>
-        <option value="compare">reader: compare both (test mode)</option>
-      </select>
-    </p>
-    <p class="dim"><a href="#" id="forget">forget my reading</a> · <a href="#" id="about-link" title="what is this, and how wrong can it be?">about &amp; limits</a></p>
-    <div id="about" class="dim" hidden>
-      <p>speaking parts reads the article you're on and counts who gets quoted, who is only spoken about, and who is introduced as someone's wife.</p>
-      <p>it also notes who wrote the article, as a separate count. the author isn't a source, so they never count as a speaking part or change the score.</p>
-      <p>everything happens on your computer. nothing is sent anywhere.</p>
-      <p class="head">what it can get wrong</p>
-      <ul>
-        <li>it's an experiment. it finds people by pattern-matching, so it misses some and invents a few. the boxes show you where.</li>
-        <li>gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.</li>
-        <li>if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. so sam and alex get guessed as men, jordan and casey don't get guessed at all.</li>
-        <li>the name lists are mostly us and european. names from elsewhere are more often left unknown, or guessed less well.</li>
-        <li>gender isn't binary. anyone the article calls "they", or that it can't tell, is left ungendered (a dashed grey box). nobody is forced into a column.</li>
-        <li>a "she" or "he" is matched to the nearest likely person. usually right, not always.</li>
-        <li>quotes with unusual wording get missed.</li>
-        <li>authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed (the popup counts those), and an author's gender is often a name guess too.</li>
-        <li>the ai reader, when your chrome has one, can be wrong as well. anything it claims has to be found on the page or it's thrown out.</li>
-      </ul>
-      <p id="repo"></p>
+    <p class="dim"><a href="#" id="settings-link">settings</a> · <a href="#" id="about-link">about</a></p>
+
+    <!-- settings: folded away so the main view stays quiet -->
+    <div id="settings" class="dim" hidden>
+      <p>
+        <select id="mode" title="which reader to use">
+          <option value="auto">reader: ai if it can, rules if not</option>
+          <option value="rules">reader: rules only</option>
+        </select>
+      </p>
+      <p id="reader"></p>
+      <p><a href="#" id="forget">forget my reading</a></p>
+      <p id="version" class="small"></p>
     </div>
   </footer>
 
-  <p class="dim" id="version" style="margin-top:10px;font-size:9px"></p>
+  <!-- about: a panel that slides over the whole popup -->
+  <div id="about" hidden>
+    <a href="#" id="about-close" class="close" title="close">×</a>
+    <p class="head">about</p>
+    <p>speaking parts reads the article you're on and counts who gets quoted, who's only spoken about, and who's introduced as someone's wife.</p>
+    <p>it's after the bechdel test, which asks if two women in a film talk to each other about something other than a man. this is a looser version for the news, so it has its own name.</p>
+    <p>it works by pattern-matching, so it gets things wrong, and the boxes show you where. a dotted box with a "?" is a gender guessed from a first name. gender isn't binary, and anyone it can't tell is left out of both columns.</p>
+    <p>gender is one gap among many. race, class, sexuality, disability and more shape who gets heard too.</p>
+    <p>everything happens on your computer. nothing is sent anywhere.</p>
+    <p>one article doesn't say much. read as normal and watch your own numbers build.</p>
+    <p><a href="https://github.com/jasminefederer/speaking-parts" target="_blank">how it works, what it gets wrong, and further reading →</a></p>
+  </div>
+
   <script src="../reader/score.js"></script>
   <script src="popup.js"></script>
 </body>

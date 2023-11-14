@@ -45,10 +45,16 @@ if either is true, she's flagged. she still counts as speaking, but not as herse
 each article lands on one rung:
 
 1. no women named
-2. women named, but silent
+2. women named, but no speaking parts
 3. a woman speaks, but through someone else (or her looks)
-4. a woman speaks as herself
-5. **two women speak as themselves. pass.**
+4. one woman with a speaking part (as herself)
+5. **two women with speaking parts (as themselves). passes.**
+
+this is called the speaking parts test, not the bechdel test. it's after bechdel, but it counts who gets quoted, not who talks to whom.
+
+### named isn't the same as heard
+
+a second line, separate from the ladder. it shows when women's share of the people quoted is 15 or more points below their share of the people named. only checked with 4+ people named and 2+ quoted, because with fewer, one quote swings the numbers too much. an article can pass and still get it.
 
 ## 5b. the author (a separate tally, not part of the ladder)
 
