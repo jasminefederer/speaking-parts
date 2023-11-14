@@ -112,3 +112,14 @@ a second line next to the verdict, for when women get named and then not asked. 
 
 **2026-12-10. the popup was cut down.**
 the corner box gets a heading: "this article's speaking parts, counted:". in the popup, settings (reader choice, the chrome ai status and download, forget my reading, version) fold away behind a "settings" link. auto-scan stays on the main view. about is a panel over the popup, cut to a few lines plus a link to the repo, and the full "what it can get wrong" list moved to the readme. it adds one line: gender is one gap among many, and race, class, sexuality and disability aren't counted. "compare both (test mode)" is gone from the menu: it only printed to the console. tests/demo.html still uses it.
+
+**2026-12-10. the corner box is about this article only, and starts small.**
+the running total lives in the popup only, so the same numbers aren't said twice. the box opens on click to a full view, and – shrinks it back. × hides the box and the boxes on the page. the popup's "this page" line then offers "show on page", which scans again (a few seconds) to bring it back. the box sits in the browser's top layer (a popover), so cookie bars and other pop-ups can't cover it. drag it anywhere; the position is kept in settings.
+
+**2026-12-10. hover notes are drawn like the interface, not the browser's grey tooltip.**
+a black readout joined to the thing by a dotted line in its colour, and on the page the text types itself in (instant with reduced motion). the "woman?" / "man?" note dropped its "more under about & limits" line, which no longer exists. the popup's "how sure is this?" uses the same style, without the typing.
+
+**2026-12-10. the popup shows the headline numbers, and the rest opens on "more numbers".**
+the main view is: articles read and passed, the women/men split of speakers, and the words share. the rest (named, through someone else, looks, who wrote it, the woman-author comparison) is behind "more numbers". the genders breakdown is a hover note.
+
+not built yet: a setting for where the box starts (small, full or hidden), and a "reset its position" control.

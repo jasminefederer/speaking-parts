@@ -55,18 +55,38 @@ const CSS = `
 .scan span { position: absolute; right: 0; top: 4px; font: 9px/1 var(--mono); letter-spacing: .04em;
   padding: 2px 4px; background: var(--woman); color: var(--ink); white-space: nowrap; }
 
-.chip { position: fixed; right: 14px; bottom: 14px; max-width: 280px; pointer-events: auto; cursor: pointer;
+/* the corner box. its position lives on the element that holds it (see ensureBox) */
+.chip { position: relative; max-width: 280px; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none;
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
   border: 1px solid #34342f; padding: 7px 9px; opacity: .94; transition: opacity .4s; }
-.chip.faint { opacity: .45; }
+.chip:active { cursor: grabbing; }
+.chip.faint { opacity: .5; }
 .chip:hover { opacity: 1; }
 .chip b, .chip span, .chip i { display: block; }
 .chip b { font-weight: 400; color: var(--woman); letter-spacing: .04em; }
 .chip i { font-style: normal; color: #8b8a83; }
 .chip .gap-above { margin-top: 6px; }
 .chip .heard { margin-top: 4px; }
-.chip .x { display: inline; float: right; margin-left: 10px; color: #8b8a83; }
-.chip .x:hover { color: #ecebe4; }
+.chip a { color: #8b8a83; cursor: pointer; text-decoration: none; }
+.chip a:hover { color: #ecebe4; }
+.chip .ctl { float: right; display: inline; margin-left: 10px; }
+.chip .ctl a { margin-left: 8px; }
+.chip .foot { margin-top: 6px; }
+.chip .foot a { text-decoration: underline dotted; text-underline-offset: 2px; }
+
+/* small view: one line. FAILS ■ 0 ■ 6 */
+.chip.small { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 5px 8px; }
+.chip.small b { display: inline; }
+.chip .count { display: inline-flex; align-items: center; gap: 4px; }
+.chip .sq { display: inline-block; width: 8px; height: 8px; background: var(--c); }
+
+/* hover notes, drawn like the rest of it: a black readout joined to the thing
+   you're pointing at by a dotted line in that thing's colour */
+.gloss { position: fixed; z-index: 2; pointer-events: none; max-width: 240px; white-space: pre-line; text-align: left;
+  font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
+  border: 1px solid #34342f; padding: 6px 8px; }
+.gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
+.gloss.up::before { top: auto; bottom: -11px; }
 
 @media (prefers-reduced-motion: reduce) {
   .box.on, .box.on .tag { animation: none; }
@@ -93,8 +113,10 @@ function ensureLayer() {
 SP.clear = function () {
   if (state && state.stop) state.stop()
   state = null
+  hideGloss()
   if (host) host.remove()
-  host = layer = null
+  if (boxHost) boxHost.remove()
+  host = layer = boxHost = box = null
   window.removeEventListener('resize', onResize)
 }
 
@@ -162,12 +184,61 @@ function marksFor(verified) {
 }
 
 // what you see when you hover a "?" label.
-// the browser's own little tooltip: no new ui, and it only shows if you go looking.
 function guessNote(gender) {
   const girls = gender === 'woman' ? 'girls' : 'boys'
   return `guessed from the first name. the article never says.\n` +
     `the name lists say this name goes to ${girls} at least 95% of the time, so unisex names like sam can still get guessed.\n` +
-    `a guess, not a fact. more under "about & limits" in the popup.`
+    `a guess, not a fact.`
+}
+
+// ---------------------------------------------------------------------------
+// hover notes ("glosses"). instead of the browser's own grey tooltip, a small
+// black readout appears straight away, joined to what you're pointing at by a
+// dotted line, and its text types itself in, like the machine explaining itself.
+// works in any of our see-through layers (the page one and the corner box).
+// ---------------------------------------------------------------------------
+let glossEl = null, glossTimer = null
+
+function gloss(target, text, color) {
+  target.addEventListener('pointerenter', () => showGloss(target, text, color))
+  target.addEventListener('pointerleave', hideGloss)
+}
+
+function showGloss(target, text, color) {
+  hideGloss()
+  const container = target.getRootNode().querySelector('.layer')
+  if (!container) return
+  const g = document.createElement('div')
+  g.className = 'gloss'
+  g.style.setProperty('--c', color || 'var(--unknown)')
+  g.textContent = text // full text first, to measure it
+  container.appendChild(g)
+  const t = target.getBoundingClientRect(), r = g.getBoundingClientRect()
+  // below the thing if there's room, above if not
+  const below = t.bottom + 10 + r.height < innerHeight
+  const left = Math.max(6, Math.min(innerWidth - r.width - 6, t.left))
+  g.classList.toggle('up', !below)
+  g.style.left = left + 'px'
+  g.style.top = (below ? t.bottom + 10 : t.top - 10 - r.height) + 'px'
+  g.style.setProperty('--x', Math.max(4, Math.min(r.width - 8, t.left + 6 - left)) + 'px')
+  glossEl = g
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // fix its size, then type the text in (about 4 letters a frame)
+  g.style.width = r.width + 'px'
+  g.style.height = r.height + 'px'
+  let i = 0
+  g.textContent = ''
+  glossTimer = setInterval(() => {
+    i += 4
+    g.textContent = text.slice(0, i)
+    if (i >= text.length) clearInterval(glossTimer)
+  }, 16)
+}
+
+function hideGloss() {
+  clearInterval(glossTimer)
+  if (glossEl) glossEl.remove()
+  glossEl = null
 }
 
 // make the boxes for every mark (hidden until the line reaches them)
@@ -191,7 +262,7 @@ function build(article, marks, on) {
         const tag = document.createElement('span')
         tag.className = 'tag'
         tag.textContent = m.tag
-        if (m.guess) { tag.classList.add('guess'); tag.title = guessNote(m.guess) }
+        if (m.guess) { tag.classList.add('guess'); gloss(tag, guessNote(m.guess), m.c) }
         el.appendChild(tag)
       }
       first = false
@@ -220,7 +291,8 @@ function nudgeTags() {
 // ---------------------------------------------------------------------------
 // the reveal: one sweep down the article, boxes light up as the line passes
 // ---------------------------------------------------------------------------
-SP.reveal = function (article, verified, score) {
+// view: 'small' or 'full' for the corner box afterwards. left out = your setting.
+SP.reveal = function (article, verified, score, view) {
   if (state && state.stop) state.stop()
   ensureLayer()
   layer.classList.remove('hidden')
@@ -250,7 +322,7 @@ SP.reveal = function (article, verified, score) {
     for (const e of els) if (e.y <= y) { e.el.classList.add('on'); seen++ }
     scan.firstChild.textContent = `reading · ${verified.reader} · ${Math.round((seen / Math.max(1, els.length)) * people)} people`
     if (k < 1) requestAnimationFrame(frame)
-    else { setTimeout(() => scan.remove(), 300); SP.chip(article, verified, score, false) }
+    else { setTimeout(() => scan.remove(), 300); SP.chip(article, verified, score, false, view) }
   }
   requestAnimationFrame(frame)
   state = { article, verified, score, stop: () => { running = false; scan.remove() } }
@@ -271,12 +343,10 @@ function onResize() {
 // a one-line note in the corner, for when there's nothing to draw
 SP.note = function (message) {
   SP.clear()
-  ensureLayer()
-  const chip = document.createElement('div')
-  chip.className = 'chip'
-  chip.textContent = 'speaking parts: ' + message
+  ensureBox()
+  const chip = make('div', 'chip', 'speaking parts: ' + message)
   chip.addEventListener('click', SP.clear)
-  layer.appendChild(chip)
+  box.appendChild(chip)
   setTimeout(SP.clear, 4000)
 }
 
@@ -290,50 +360,169 @@ function authorLine(authors) {
   return 'written by: ' + authors.map((a) => word[a.gender] + (a.how === 'name' ? '?' : '')).join(', ')
 }
 
-SP.chip = function (article, verified, score, quiet) {
-  ensureLayer()
-  for (const el of [...layer.querySelectorAll('.chip')]) el.remove()
-  const c = score.counts.speakers
-  const speakers = c.woman + c.man + c.unknown
-  const chip = document.createElement('div')
-  chip.className = 'chip'
-  // the box, top to bottom:
-  //   FAILS the speaking parts test          <- the verdict
-  //   women named, but no speaking parts     <- the rung
-  //   this article's speaking parts, counted:
-  //   0 women, 4 men, 1 not gendered
-  //   named isn't the same as heard. ...     <- only when there's a clear gap
-  //   written by: a woman
-  const counted = speakers
-    ? `${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
-    : 'nobody is quoted'
-  const gap = SP.gap(score.counts)
-  const lines = [
-    ['b', SP.verdict(score)],
-    ['span', score.label],
-    ['i', "this article's speaking parts, counted:", 'gap-above'],
-    ['span', counted],
-  ]
-  if (gap) lines.push(['span', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`, 'heard'])
-  lines.push(['i', authorLine(verified.authors || [])])
-  if (quiet) lines.push(['i', 'click to see'])
+// ---------------------------------------------------------------------------
+// the corner box: this article only. the running total lives in the popup.
+// it sits in the browser's top layer (a popover), so a cookie bar or another
+// pop-up can't cover it. it starts small: click to open it, drag it anywhere
+// (it remembers where), and × hides it along with the boxes on the page.
+// ---------------------------------------------------------------------------
+let boxHost = null, box = null
+let boxArgs = null      // what the box is showing, so it can redraw itself
+let boxView = 'small'   // 'small' (one line) or 'full'
+let boxAt = undefined   // where the user dragged it: { left, top }. undefined = not loaded yet
+let boxDragged = false  // a drag ends with a click; this stops that click opening the box
+let fadeTimer = null
 
-  // built with textContent, never innerHTML, so nothing from the article can sneak in as code
-  const x = document.createElement('span')
-  x.className = 'x'; x.title = 'clear'; x.textContent = '×'
-  chip.appendChild(x)
-  for (const [tag, text, cls] of lines) {
-    const el = document.createElement(tag)
-    el.textContent = text
-    if (cls) el.className = cls
-    chip.appendChild(el)
+// make an element with its text set safely (textContent, never innerHTML)
+function make(tag, cls, text) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (text !== undefined) e.textContent = text
+  return e
+}
+
+function ensureBox() {
+  if (boxHost && boxHost.isConnected) return
+  boxHost = document.createElement('div')
+  boxHost.id = 'speaking-parts-box'
+  // popover = top layer: above anything the page does with z-index, cookie bars included
+  boxHost.setAttribute('popover', 'manual')
+  boxHost.style.cssText = 'position:fixed;inset:auto;right:14px;bottom:14px;margin:0;padding:0;border:0;background:none;overflow:visible;z-index:2147483647;'
+  const shadow = boxHost.attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = CSS
+  box = document.createElement('div')
+  box.className = 'layer'
+  shadow.append(style, box)
+  document.documentElement.appendChild(boxHost)
+  try { boxHost.showPopover() } catch (e) { /* older chrome: the z-index above still applies */ }
+}
+
+// move the box to a spot on screen, kept inside the window
+function placeBox(left, top) {
+  const r = boxHost.getBoundingClientRect()
+  const x = Math.max(0, Math.min(innerWidth - r.width, left))
+  const y = Math.max(0, Math.min(innerHeight - r.height, top))
+  boxHost.style.right = 'auto'
+  boxHost.style.bottom = 'auto'
+  boxHost.style.left = x + 'px'
+  boxHost.style.top = y + 'px'
+  return { left: x, top: y }
+}
+
+// press anywhere on the box (not on its links) and move it. a small wobble is a click, not a drag.
+function startDrag(e) {
+  if (e.button !== 0 || e.target.closest('a')) return
+  boxDragged = false
+  const r = boxHost.getBoundingClientRect()
+  const sx = e.clientX, sy = e.clientY
+  let moved = false
+  const move = (ev) => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return
+    moved = true
+    placeBox(r.left + ev.clientX - sx, r.top + ev.clientY - sy)
   }
-  chip.title = quiet ? 'speaking parts: click to see the reading' : 'speaking parts: click to hide or show the boxes'
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    if (!moved) return
+    boxDragged = true
+    boxAt = { left: parseFloat(boxHost.style.left), top: parseFloat(boxHost.style.top) }
+    chrome.storage.local.get('settings').then(({ settings = {} }) =>
+      chrome.storage.local.set({ settings: { ...settings, boxAt } }))
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+}
+
+// the buttons in the box
+function act(name) {
+  if (!boxArgs) return
+  const { article, verified, score, quiet } = boxArgs
+  if (name === 'expand') { boxView = 'full'; renderBox() }
+  if (name === 'shrink') { boxView = 'small'; renderBox() }
+  if (name === 'close') SP.clear()
+  if (name === 'toggle') {
+    // not drawn yet (auto mode): draw them now. otherwise just hide or show them
+    if (quiet) return SP.reveal(article, verified, score, 'full')
+    if (layer) layer.classList.toggle('hidden')
+  }
+}
+
+// "3 women, 6 men, 1 not gendered"
+function countedText(c) {
+  if (!(c.woman + c.man + c.unknown)) return 'nobody is quoted'
+  return `${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
+}
+
+function renderBox() {
+  if (!boxArgs) return
+  ensureBox()
+  hideGloss()
+  clearTimeout(fadeTimer)
+  const { verified, score, quiet } = boxArgs
+  const c = score.counts.speakers
+  box.replaceChildren()
+
+  // a link that runs an action. no href, so nothing navigates
+  const btn = (name, text, title) => {
+    const a = make('a', '', text)
+    a.dataset.act = name
+    a.title = title
+    return a
+  }
+  // a coloured square and a number, with a note on hover
+  const count = (n, cls, label) => {
+    const s = make('span', 'count')
+    const k = make('span', 'sq')
+    k.style.setProperty('--c', `var(--${cls})`)
+    s.append(k, String(n))
+    gloss(s, `${label} speaking: ${n}`, `var(--${cls})`)
+    return s
+  }
+
+  let chip
+  if (boxView === 'small') {
+    // one line: the verdict, then a square for each kind of speaker
+    chip = make('div', 'chip small')
+    const ctl = make('span', 'ctl')
+    ctl.append(btn('expand', '+', 'open it up'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
+    chip.append(make('b', '', SP.verdictWord(score)),
+      count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
+  } else {
+    // the full box, top to bottom: verdict, rung, counts, the gap line if there is one, authors, boxes on/off
+    chip = make('div', 'chip full')
+    const ctl = make('span', 'ctl')
+    ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
+    chip.append(ctl, make('b', '', SP.verdict(score)), make('span', '', score.label))
+    chip.append(make('i', 'gap-above', "this article's speaking parts, counted:"), make('span', '', countedText(c)))
+    const gap = SP.gap(score.counts)
+    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`))
+    chip.append(make('i', '', authorLine(verified.authors || [])))
+    const foot = make('span', 'foot')
+    foot.append(btn('toggle', quiet ? 'show the boxes' : 'boxes on/off', 'show or hide the boxes on the page'))
+    chip.append(foot)
+  }
+
+  chip.addEventListener('pointerdown', startDrag)
   chip.addEventListener('click', (e) => {
-    if (e.target.classList.contains('x')) return SP.clear()
-    if (quiet) return SP.reveal(article, verified, score)
-    layer.classList.toggle('hidden')
+    if (boxDragged) { boxDragged = false; return }
+    const a = e.target.closest('a[data-act]')
+    if (a) return act(a.dataset.act)
+    if (boxView === 'small') { boxView = 'full'; renderBox() }
   })
-  layer.appendChild(chip)
-  setTimeout(() => chip.classList.add('faint'), 5000)
+  box.appendChild(chip)
+  if (boxAt) placeBox(boxAt.left, boxAt.top)
+  if (boxView === 'small') fadeTimer = setTimeout(() => chip.classList.add('faint'), 5000)
+}
+
+// the corner box for an article. view: 'small' (the default) or 'full'
+SP.chip = async function (article, verified, score, quiet, view = 'small') {
+  boxArgs = { article, verified, score, quiet }
+  boxView = view
+  if (boxAt === undefined) {
+    const { settings = {} } = await chrome.storage.local.get('settings')
+    boxAt = settings.boxAt || null
+  }
+  renderBox()
 }

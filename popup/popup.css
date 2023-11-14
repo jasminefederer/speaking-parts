@@ -31,11 +31,23 @@ select { font: inherit; color: var(--dim); background: var(--bg); border: 0; pad
 a { color: var(--dim); }
 a:hover { color: var(--ink); }
 
-/* this page's result: verdict in caps, then the rung, then the gap line if there is one */
+/* this page's result: just the verdict, in caps, and a link to show it on the page */
 #here { margin-bottom: 4px; }
 #here p { margin-bottom: 2px; }
 #here .verdict { color: var(--woman); letter-spacing: .04em; }
-#here .heard { margin-top: 4px; }
+#here a { color: var(--dim); }
+
+.links { margin-top: 2px; }
+
+/* "how sure is this?": a hover note in the same style as the page's notes.
+   a black readout, joined to the words by a dotted line. */
+.sure { position: relative; color: var(--dim); border-bottom: 1px dotted var(--dim); cursor: help; }
+/* anchored to the right edge of the words, so it stays inside the 300px popup */
+.gloss { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 11px; width: 220px;
+  padding: 6px 8px; background: var(--bg); color: var(--ink); border: 1px solid #34342f;
+  font-size: 10px; line-height: 1.5; letter-spacing: .02em; text-align: left; }
+.gloss::before { content: ""; position: absolute; right: 8px; top: 100%; height: 10px; border-left: 1px dotted var(--dim); }
+.sure:hover .gloss { display: block; }
 
 #settings { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; }
 #settings[hidden] { display: none; }

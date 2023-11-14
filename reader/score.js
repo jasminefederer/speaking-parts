@@ -28,7 +28,13 @@ SP.RUNGS = {
 // takes anything with .scored and .pass (a score, or a saved ledger entry).
 SP.verdict = function (s) {
   if (!s.scored) return 'NOT TESTED: fewer than two people speak'
-  return (s.pass ? 'PASSES' : 'FAILS') + ' the speaking parts test'
+  return SP.verdictWord(s) + ' the speaking parts test'
+}
+
+// just the one word, for the small view: PASSES, FAILS or NOT TESTED
+SP.verdictWord = function (s) {
+  if (!s.scored) return 'NOT TESTED'
+  return s.pass ? 'PASSES' : 'FAILS'
 }
 
 // "named isn't the same as heard": women are a clearly smaller share of the

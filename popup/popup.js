@@ -1,5 +1,6 @@
 // the popup: a button, this page's result, and your running total in plain sentences.
-// settings and about are folded away so the main view stays quiet.
+// the main view shows the first few numbers. "more numbers" opens the rest, and
+// "how sure is this?" is a hover note. settings and about are folded away.
 
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
@@ -27,7 +28,7 @@ async function main() {
   }
 
   // running total
-  $('total').innerHTML = totals(ledger)
+  renderTotal(ledger)
 
   // auto mode. asking for permission can close the popup, so the background
   // script watches for the permission and does the rest.
@@ -64,7 +65,7 @@ async function main() {
     e.preventDefault()
     if (!confirm('forget everything you have read? this cannot be undone.')) return
     await chrome.storage.local.remove('ledger')
-    $('total').innerHTML = totals([])
+    renderTotal([])
     say('')
   }
 }
@@ -79,26 +80,39 @@ function say(text) {
   $('here').appendChild(p)
 }
 
-// this page's result, if it's been read before:
-//   FAILS the speaking parts test
-//   women named, but no speaking parts
-//   named isn't the same as heard. ...   (only when there's a clear gap)
+// this page, if it's been read before. just the verdict, to keep the popup quiet.
+// the details are on the page itself, in the corner box. "show on page" scans
+// again, which draws them (and costs a few seconds).
 function showHere(e) {
-  const gap = SP.gap(e.counts)
-  const lines = [['verdict', SP.verdict(e)], ['dim', SP.RUNGS[e.rung]]]
-  if (gap) lines.push(['heard', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`])
-  $('here').replaceChildren(...lines.map(([cls, text]) => {
-    const p = document.createElement('p')
-    p.className = cls
-    p.textContent = text
-    return p
-  }))
+  const verdict = document.createElement('p')
+  verdict.className = 'verdict'
+  verdict.textContent = SP.verdict(e)
+  const link = document.createElement('p')
+  link.className = 'dim'
+  const a = document.createElement('a')
+  a.href = '#'
+  a.textContent = 'show on page'
+  a.onclick = (ev) => { ev.preventDefault(); $('scan').click() }
+  link.appendChild(a)
+  $('here').replaceChildren(verdict, link)
 }
 
-// the running total, as a few sentences. no charts.
+// the running total. the main lines are always visible; the rest opens on "more numbers".
+function renderTotal(ledger) {
+  const t = totals(ledger)
+  if (!t) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
+  $('total').innerHTML =
+    t.main.map((l) => `<p>${l}</p>`).join('') +
+    `<p class="links"><a href="#" id="more-link">more numbers</a> · <span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>` +
+    `<div id="more" hidden>${t.more.map((l) => `<p>${l}</p>`).join('')}</div>`
+  $('more-link').onclick = (e) => { e.preventDefault(); $('more').hidden = !$('more').hidden }
+}
+
+// the running total, as plain sentences. no charts.
+// returns { main, more, sure } (lists of html lines), or null if nothing's been read.
 function totals(ledger) {
   const n = ledger.length
-  if (!n) return '<p class="dim">nothing read yet. go on, read something.</p>'
+  if (!n) return null
 
   const sum = (f) => ledger.reduce((a, e) => a + f(e.counts), 0)
   const pct = (x, total) => (total ? Math.round((100 * x) / total) + '%' : '-')
@@ -132,18 +146,27 @@ function totals(ledger) {
   }
   const byW = by('woman'), byM = by('man')
 
-  const lines = []
-  lines.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}${solo ? ` ${solo} not tested (fewer than two people speak).` : ''}`)
-  if (spAll) lines.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
-  if (wAll) lines.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
-  if (named) lines.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
-  if (through.woman || through.man) lines.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
-  if (looks.woman || looks.man) lines.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
-  if (auAll) lines.push(`written by: <b>women ${pct(au.woman, auAll)}</b>, <span class="m">men ${pct(au.man, auAll)}</span>, not gendered ${pct(au.unknown, auAll)}.${noAuthor ? ` no author found on ${noAuthor} of ${withAuthorInfo.length}.` : ''}`)
-  else if (noAuthor) lines.push(`no author found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
-  if (byW.spoke && byM.spoke) lines.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
-  if (howAll) lines.push(`<span class="small">genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.</span>`)
-  return lines.map((l) => `<p>${l}</p>`).join('')
+  // the main view: the headline numbers only
+  const main = []
+  main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}${solo ? ` ${solo} not tested (fewer than two people speak).` : ''}`)
+  if (spAll) main.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
+  if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
+
+  // behind "more numbers"
+  const more = []
+  if (named) more.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
+  if (through.woman || through.man) more.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
+  if (looks.woman || looks.man) more.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
+  if (auAll) more.push(`written by: <b>women ${pct(au.woman, auAll)}</b>, <span class="m">men ${pct(au.man, auAll)}</span>, not gendered ${pct(au.unknown, auAll)}.${noAuthor ? ` no author found on ${noAuthor} of ${withAuthorInfo.length}.` : ''}`)
+  else if (noAuthor) more.push(`no author found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
+  if (byW.spoke && byM.spoke) more.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
+
+  // the hover note on "how sure is this?"
+  const sure = howAll
+    ? `genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.`
+    : 'no genders counted yet.'
+
+  return { main, more, sure }
 }
 
 // ---------------------------------------------------------------------------
