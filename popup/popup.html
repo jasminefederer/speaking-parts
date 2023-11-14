@@ -15,22 +15,17 @@
   <footer>
     <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
     <p class="dim"><a href="#" id="settings-link">settings</a> · <a href="#" id="about-link">about</a></p>
-
-    <!-- settings: folded away so the main view stays quiet -->
-    <div id="settings" class="dim" hidden>
-      <p>
-        <select id="mode" title="which reader to use">
-          <option value="auto">reader: ai if it can, rules if not</option>
-          <option value="rules">reader: rules only</option>
-        </select>
-      </p>
-      <p id="reader"></p>
-      <p><a href="#" id="forget">forget my reading</a></p>
-    </div>
   </footer>
 
-  <!-- about: a panel that slides over the whole popup -->
-  <div id="about" hidden>
+  <!-- settings and about: panels that cover the popup, so the main view stays quiet -->
+  <div id="settings" class="panel" hidden>
+    <a href="#" id="settings-close" class="close" title="close">×</a>
+    <p class="head">settings</p>
+    <p id="reader"></p>
+    <p><a href="#" id="forget">forget my reading</a></p>
+  </div>
+
+  <div id="about" class="panel" hidden>
     <a href="#" id="about-close" class="close" title="close">×</a>
     <p class="head">about</p>
     <p>speaking parts reads the article you're on and counts who gets quoted, who's only spoken about, and who's introduced as someone's wife.</p>

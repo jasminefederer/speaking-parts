@@ -42,18 +42,20 @@ async function main() {
     }
   }
 
-  // settings and about open and close from the links under the total
-  $('settings-link').onclick = (e) => { e.preventDefault(); $('settings').hidden = !$('settings').hidden }
-  $('about-link').onclick = (e) => { e.preventDefault(); $('about').hidden = false }
-  $('about-close').onclick = (e) => { e.preventDefault(); $('about').hidden = true }
+  // settings and about are panels over the popup, opened from the links under the total
+  const panel = (name) => {
+    $(name + '-link').onclick = (e) => { e.preventDefault(); $(name).hidden = false }
+    $(name + '-close').onclick = (e) => { e.preventDefault(); $(name).hidden = true }
+  }
+  panel('settings')
+  panel('about')
 
-  // reader choice. "compare" (test mode) isn't offered here any more: it only
-  // prints to the console. tests/demo.html still uses it. if it's still saved
-  // from before, the menu just shows the default.
-  $('mode').value = settings.reader === 'rules' ? 'rules' : 'auto'
-  $('mode').onchange = async (e) => {
-    const { settings = {} } = await chrome.storage.local.get('settings')
-    await chrome.storage.local.set({ settings: { ...settings, reader: e.target.value } })
+  // there's no reader menu any more: it's always chrome's built-in ai if the computer
+  // can run it, the rules if not. (tests/demo.html still sets 'rules' and 'compare'
+  // for testing.) if an older version saved a choice, drop it so it can't stick.
+  if (settings.reader) {
+    delete settings.reader
+    await chrome.storage.local.set({ settings })
   }
 
   // which reader this computer can run
@@ -184,11 +186,11 @@ async function aiStatus() {
 async function showAiStatus() {
   const status = await aiStatus()
   const el = $('reader')
-  if (status === 'available') el.textContent = "reading with chrome's built-in ai."
-  else if (status === 'downloading') el.textContent = "chrome's built-in ai is downloading. using the rules for now."
-  else if (status === 'unavailable') el.textContent = "reading with the rules. this computer can't run chrome's built-in ai."
+  if (status === 'available') el.textContent = "using chrome's built-in ai for the most accurate reading."
+  else if (status === 'downloading') el.textContent = "chrome's built-in ai is downloading to this computer. in the meantime it's using simpler rules."
+  else if (status === 'unavailable') el.textContent = "this computer can't run chrome's built-in ai, so it's using simpler rules."
   else {
-    el.innerHTML = 'reading with the rules. for better reading, <a href="#" id="get">download chrome\'s built-in ai</a> (free, a few gb, once, stays on this computer).'
+    el.innerHTML = 'for more accurate results, <a href="#" id="get">download chrome\'s built-in ai</a> to this computer. it\'s free, a few gb, and only once.'
     $('get').onclick = async (e) => {
       e.preventDefault()
       await startAiDownloadIfNeeded()
