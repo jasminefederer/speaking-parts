@@ -8,7 +8,8 @@ body {
   font: 11px/1.55 "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 p { margin: 0 0 8px; }
-.name { color: var(--dim); letter-spacing: .04em; margin-bottom: 12px; }
+/* the title: bigger and brighter than everything else, and it stays put when settings or about open */
+.name { color: var(--ink); font-size: 15px; letter-spacing: .04em; margin-bottom: 12px; }
 .dim { color: var(--dim); }
 b { font-weight: 400; color: var(--woman); }
 .m { color: var(--man); }
@@ -31,18 +32,12 @@ select { font: inherit; color: var(--dim); background: var(--bg); border: 0; pad
 a { color: var(--dim); }
 a:hover { color: var(--ink); }
 
-/* this page's result: just the verdict, in caps, and a link to show it on the page */
-#here { margin-bottom: 4px; }
-#here p { margin-bottom: 2px; }
-#here .verdict { color: var(--woman); letter-spacing: .04em; }
-#here a { color: var(--dim); }
 
 .links { margin-top: 2px; }
 
-/* authors: part of the tally, but folded away until you click "authors" */
-.authors { color: var(--dim); margin-top: 6px; }
-.authors[hidden] { display: none; }
-.authors p { margin-bottom: 4px; }
+/* authors: shown in the tally only if you turn them on in settings */
+.authors { color: var(--dim); }
+.authors p { margin-bottom: 6px; }
 .authors b { color: var(--dim); }
 
 /* selected text: hot pink, white letters */
@@ -60,11 +55,18 @@ a:hover { color: var(--ink); }
 
 /* settings and about: cover the whole popup, scroll if they have to */
 body { position: relative; min-height: 380px; }
-.panel { position: absolute; inset: 0; overflow-y: auto; background: var(--bg);
+.panel { position: absolute; inset: 0; top: 40px; overflow-y: auto; background: var(--bg);
   padding: 14px 16px 12px; font-size: 10px; line-height: 1.55; color: var(--dim); }
 .panel[hidden] { display: none; }
-.panel .head { color: var(--ink); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
+.panel .head { color: var(--dim); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
 .panel a { color: var(--woman); }
 .panel .repo { display: inline-flex; align-items: center; gap: 6px; }
-.panel .close { position: absolute; top: 10px; right: 14px; font-size: 14px; color: var(--dim); text-decoration: none; }
-.panel .close:hover { color: var(--ink); }
+/* one × at the top, shown while settings or about is open */
+.close { position: absolute; top: 13px; right: 16px; z-index: 2; font-size: 14px; color: var(--dim); text-decoration: none; }
+.close[hidden] { display: none; }
+.close:hover { color: var(--ink); }
+
+/* reset my tally: a plain link, then a plain question with yes / cancel */
+.panel .reset { margin-top: 12px; margin-bottom: 2px; }
+#forget-ask[hidden], #forget-note[hidden] { display: none; }
+#forget-yes { color: #ff6a3d; }

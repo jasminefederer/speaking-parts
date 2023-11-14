@@ -1,9 +1,10 @@
-// the popup: a button, this page's result, and your running total in plain sentences.
-// the main view shows the first few numbers. "more numbers" opens the rest, and
-// "how sure is this?" is a hover note. settings and about are folded away.
+// the popup: a button and your running tally, in plain sentences. this article's own
+// numbers live on the page, in the corner box. "how sure is this?" is a hover note.
+// settings and about are panels that open below the title.
 
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
+let showAuthors = false // a setting, off by default
 
 main()
 
@@ -11,10 +12,6 @@ async function main() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   const { ledger = [], settings = {} } = await chrome.storage.local.get(['ledger', 'settings'])
   const url = (tab && tab.url) || ''
-
-  // this page, if it's been read before
-  const here = ledger.find((e) => e.url === url.split('#')[0])
-  if (here) showHere(here)
 
   // scan
   $('scan').onclick = async () => {
@@ -27,7 +24,8 @@ async function main() {
     window.close() // get out of the way so you can watch the scan
   }
 
-  // running total
+  // running tally
+  showAuthors = !!settings.authors
   renderTotal(ledger)
 
   // auto mode. asking for permission can close the popup, so the background
@@ -43,12 +41,11 @@ async function main() {
   }
 
   // settings and about are panels over the popup, opened from the links under the total
-  const panel = (name) => {
-    $(name + '-link').onclick = (e) => { e.preventDefault(); $(name).hidden = false }
-    $(name + '-close').onclick = (e) => { e.preventDefault(); $(name).hidden = true }
-  }
-  panel('settings')
-  panel('about')
+  const close = () => { $('settings').hidden = true; $('about').hidden = true; $('panel-close').hidden = true }
+  const open = (name) => (e) => { e.preventDefault(); $(name).hidden = false; $('panel-close').hidden = false }
+  $('settings-link').onclick = open('settings')
+  $('about-link').onclick = open('about')
+  $('panel-close').onclick = (e) => { e.preventDefault(); close() }
 
   // there's no reader menu any more: it's always chrome's built-in ai if the computer
   // can run it, the rules if not. (tests/demo.html still sets 'rules' and 'compare'
@@ -61,12 +58,25 @@ async function main() {
   // which reader this computer can run
   showAiStatus()
 
-  $('forget').onclick = async (e) => {
+  // authors in the tally: off unless you turn it on here
+  $('authors').checked = showAuthors
+  $('authors').onchange = async (e) => {
+    showAuthors = e.target.checked
+    const { settings = {}, ledger = [] } = await chrome.storage.local.get(['settings', 'ledger'])
+    await chrome.storage.local.set({ settings: { ...settings, authors: showAuthors } })
+    renderTotal(ledger)
+  }
+
+  // reset my tally: asks first, in the panel, with yes / cancel
+  const ask = (open) => { $('forget-ask').hidden = !open; $('forget-note').hidden = open; $('forget').hidden = open }
+  $('forget').onclick = (e) => { e.preventDefault(); ask(true) }
+  $('forget-no').onclick = (e) => { e.preventDefault(); ask(false) }
+  $('forget-yes').onclick = async (e) => {
     e.preventDefault()
-    if (!confirm('forget everything you have read? this cannot be undone.')) return
     await chrome.storage.local.remove('ledger')
     renderTotal([])
-    say('')
+    ask(false)
+    close()
   }
 }
 
@@ -80,38 +90,19 @@ function say(text) {
   $('here').appendChild(p)
 }
 
-// this page, if it's been read before. just the verdict, to keep the popup quiet.
-// the details are on the page itself, in the corner box. "show on page" scans
-// again, which draws them (and costs a few seconds).
-function showHere(e) {
-  const verdict = document.createElement('p')
-  verdict.className = 'verdict'
-  verdict.textContent = SP.verdict(e)
-  const link = document.createElement('p')
-  link.className = 'dim'
-  const a = document.createElement('a')
-  a.href = '#'
-  a.textContent = 'show on page'
-  a.onclick = (ev) => { ev.preventDefault(); $('scan').click() }
-  link.appendChild(a)
-  $('here').replaceChildren(verdict, link)
-}
-
-// the running total. the main lines are always visible; the rest opens on "more numbers".
+// the running tally. authors only show if you've turned them on in settings.
 function renderTotal(ledger) {
   const t = totals(ledger)
   if (!t) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
   $('total').innerHTML =
     t.main.map((l) => `<p>${l}</p>`).join('') +
-    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span>` +
-    (t.authors.length ? ` · <a href="#" id="authors-link">authors</a>` : '') + `</p>` +
-    (t.authors.length ? `<div class="authors" hidden>${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '')
-  if (t.authors.length) $('authors-link').onclick = (e) => { e.preventDefault(); $('total').querySelector('.authors').hidden = !$('total').querySelector('.authors').hidden }
+    (showAuthors && t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '') +
+    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span></p>`
 }
 
 // the running total, as plain sentences. no charts.
 // returns { main, authors, sure } (lists of html lines), or null if nothing's been read.
-// authors are tucked behind an "authors" link: who wrote what you read isn't part of the test.
+// authors are listed separately: who wrote what you read isn't part of the test.
 function totals(ledger) {
   const n = ledger.length
   if (!n) return null

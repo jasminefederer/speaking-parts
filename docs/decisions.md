@@ -133,3 +133,12 @@ the reader is always chrome's built-in ai if the computer can run it, the rules 
 **2026-12-10. authors are behind an "authors" link, the "not tested" count is gone from the tally, selected text is hot pink.**
 "authors" sits next to "how sure is this?" and opens the author lines in place, closed by default. "N not tested (fewer than two people speak)" was dropped from the popup's total: "1 of 2 passed" already says it counts tested articles, and the corner box still says NOT TESTED on a page where it applies. selected text in the popup is hot pink (#ff2e93) with white letters. the page's own text selection is not touched: nothing on the page is changed.
 README: the bylines credit was wrong. its repo describes a mock paywall after 10 articles in a row by men, not a running count of authors' gender. fixed.
+
+**2026-12-10. the popup shows the tally, the page shows the article.**
+the popup no longer repeats this page's verdict ("show on page" is gone too: pressing scan draws it again). this article's numbers live in the corner box, the running tally lives in the popup. authors are off by default and turned on with a checkbox in settings ("show who wrote what i've read in my tally"). the title is bigger and brighter, and settings and about open below it, with one × at the top, so the name never disappears.
+
+**2026-12-10. "forget my reading" is "reset my tally", and it asks first.**
+the link sits under a plain line saying what it does ("clears the running count of every article you've read so far."). clicking it shows "this sets your tally back to zero and can't be undone." with "yes, reset" / "cancel" in the panel, instead of the browser's confirm box.
+
+**2026-12-10. selected text is hot pink in the corner box too.**
+the full corner box's text can be selected (pink with white letters, same as the popup). to keep that possible, only the verdict line drags the full box. the small one-line box still drags from anywhere, since there's nothing in it to select.

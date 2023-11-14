@@ -60,6 +60,11 @@ const CSS = `
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
   border: 1px solid #34342f; padding: 7px 9px; opacity: .94; transition: opacity .4s; }
 .chip:active { cursor: grabbing; }
+/* the full box: its text can be selected. you drag it by the verdict line instead. */
+.chip.full { user-select: text; -webkit-user-select: text; cursor: default; }
+.chip.full b { cursor: grab; }
+/* selected text: hot pink, white letters (same as the popup) */
+.layer ::selection { background: #ff2e93; color: #fff; }
 .chip.faint { opacity: .5; }
 .chip:hover { opacity: 1; }
 .chip b, .chip span, .chip i { display: block; }
@@ -413,6 +418,7 @@ function placeBox(left, top) {
 // press anywhere on the box (not on its links) and move it. a small wobble is a click, not a drag.
 function startDrag(e) {
   if (e.button !== 0 || e.target.closest('a')) return
+  if (boxView === 'full' && !e.target.closest('b')) return // in the full box only the verdict line drags, so the rest can be selected
   boxDragged = false
   const r = boxHost.getBoundingClientRect()
   const sx = e.clientX, sy = e.clientY

@@ -6,6 +6,7 @@
 </head>
 <body>
   <p class="name">speaking parts</p>
+  <a href="#" id="panel-close" class="close" title="close" hidden>×</a>
 
   <button id="scan">scan this page</button>
   <div id="here"></div>
@@ -19,14 +20,18 @@
 
   <!-- settings and about: panels that cover the popup, so the main view stays quiet -->
   <div id="settings" class="panel" hidden>
-    <a href="#" id="settings-close" class="close" title="close">×</a>
     <p class="head">settings</p>
+    <label class="auto"><input type="checkbox" id="authors"> show who wrote what i've read in my tally</label>
     <p id="reader"></p>
-    <p><a href="#" id="forget">forget my reading</a></p>
+    <p class="reset"><a href="#" id="forget">reset my tally</a></p>
+    <p class="dim" id="forget-note">clears the running count of every article you've read so far.</p>
+    <div id="forget-ask" hidden>
+      <p>this sets your tally back to zero and can't be undone.</p>
+      <p><a href="#" id="forget-yes">yes, reset</a> · <a href="#" id="forget-no">cancel</a></p>
+    </div>
   </div>
 
   <div id="about" class="panel" hidden>
-    <a href="#" id="about-close" class="close" title="close">×</a>
     <p class="head">about</p>
     <p>speaking parts reads the article you're on and counts who gets quoted, who's only spoken about, and who's introduced as someone's wife.</p>
     <p>it's after the bechdel test, which asks if two women in a film talk to each other about something other than a man. this is a looser version for the news, so it has its own name.</p>
