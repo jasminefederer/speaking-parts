@@ -71,7 +71,7 @@ SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|
 
 // links to an author's page (/author/..., /profile/...) work the same on any site.
 // a link inside a paragraph is more likely a source or a related story, so those are ignored.
-const AUTHOR_LINK = 'a[href*="/author/"], a[href*="/authors/"], a[href*="/contributor/"], a[href*="/contributors/"], a[href*="/profile/"], a[href*="/by/"]'
+var AUTHOR_LINK = 'a[href*="/author/"], a[href*="/authors/"], a[href*="/contributor/"], a[href*="/contributors/"], a[href*="/profile/"], a[href*="/by/"]'
 function authorLinks(scope) {
   const out = []
   for (const a of scope.querySelectorAll(AUTHOR_LINK)) {

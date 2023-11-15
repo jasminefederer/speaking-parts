@@ -14,7 +14,7 @@
 
 globalThis.SP = globalThis.SP || {}
 
-const CSS = `
+var CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
 .layer { --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; --flag: #ff6a3d;
@@ -118,12 +118,12 @@ const CSS = `
 }
 `
 
-let host = null, layer = null, state = null
+var host = null, layer = null, state = null
 
 // look preferences: night or day (with no saved choice it follows the browser's light/dark
 // setting), and normal or larger text.
-let theme = null, large = false
-const isDay = () => (theme ? theme === 'day' : matchMedia('(prefers-color-scheme: light)').matches)
+var theme = null, large = false
+var isDay = () => (theme ? theme === 'day' : matchMedia('(prefers-color-scheme: light)').matches)
 function paintTheme() {
   for (const el of [layer, box]) {
     if (!el) continue
@@ -258,7 +258,7 @@ function whyNote(p, isAuthor) {
 // dotted line, and its text types itself in, like the machine explaining itself.
 // works in any of our see-through layers (the page one and the corner box).
 // ---------------------------------------------------------------------------
-let glossEl = null, glossTimer = null
+var glossEl = null, glossTimer = null
 
 function gloss(target, text, color) {
   target.addEventListener('pointerenter', () => showGloss(target, text, color))
@@ -392,7 +392,7 @@ SP.reveal = function (article, verified, score, view) {
 }
 
 // if the window changes size, the text moves: redraw the boxes where they now are
-let resizeTimer = null
+var resizeTimer = null
 function onResize() {
   clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
@@ -428,12 +428,12 @@ function authorLine(authors) {
 // pop-up can't cover it. it starts small: click to open it, drag it anywhere
 // (it remembers where), and × hides it along with the boxes on the page.
 // ---------------------------------------------------------------------------
-let boxHost = null, box = null
-let boxArgs = null      // what the box is showing, so it can redraw itself
-let boxView = 'small'   // 'small' (one line) or 'full'
-let boxAt = undefined   // where the user dragged it: { left, top }. undefined = not loaded yet
-let boxDragged = false  // a drag ends with a click; this stops that click opening the box
-let fadeTimer = null
+var boxHost = null, box = null
+var boxArgs = null      // what the box is showing, so it can redraw itself
+var boxView = 'small'   // 'small' (one line) or 'full'
+var boxAt = undefined   // where the user dragged it: { left, top }. undefined = not loaded yet
+var boxDragged = false  // a drag ends with a click; this stops that click opening the box
+var fadeTimer = null
 
 // make an element with its text set safely (textContent, never innerHTML)
 function make(tag, cls, text) {

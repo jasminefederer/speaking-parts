@@ -28,7 +28,7 @@ SP.tokenize = function (text) {
 }
 
 // abbreviations that end in a full stop but don't end a sentence.
-const ABBR = new Set(['mr', 'mrs', 'ms', 'dr', 'prof', 'st', 'sr', 'jr', 'gen', 'col', 'lt', 'sgt', 'rev', 'hon', 'no', 'vs', 'etc', 'inc', 'ltd', 'co', 'corp', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec', 'u.s', 'u.k', 'e.g', 'i.e', 'mt', 'capt', 'gov', 'sen', 'rep', 'supt', 'insp', 'det', 'mme'])
+var ABBR = new Set(['mr', 'mrs', 'ms', 'dr', 'prof', 'st', 'sr', 'jr', 'gen', 'col', 'lt', 'sgt', 'rev', 'hon', 'no', 'vs', 'etc', 'inc', 'ltd', 'co', 'corp', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec', 'u.s', 'u.k', 'e.g', 'i.e', 'mt', 'capt', 'gov', 'sen', 'rep', 'supt', 'insp', 'det', 'mme'])
 
 // split the text into sentences: [{start, end}]
 SP.sentences = function (text) {
@@ -82,9 +82,9 @@ function tokenAfter(tokens, pos) {
 }
 
 // the honorific words from every list, plus neutral titles that sit in front of names
-const ALL_HONORIFICS = new Set([...SP.words.honorifics.woman, ...SP.words.honorifics.man, 'dr', 'prof', 'professor', 'mx', 'rev', 'judge', 'justice', 'president', 'chancellor', 'minister', 'senator', 'sen', 'rep', 'gov', 'governor', 'mayor', 'officer', 'detective', 'det', 'inspector', 'sergeant', 'sgt', 'captain', 'capt', 'general', 'gen', 'colonel', 'col', 'coach', 'councillor', 'cllr'])
+var ALL_HONORIFICS = new Set([...SP.words.honorifics.woman, ...SP.words.honorifics.man, 'dr', 'prof', 'professor', 'mx', 'rev', 'judge', 'justice', 'president', 'chancellor', 'minister', 'senator', 'sen', 'rep', 'gov', 'governor', 'mayor', 'officer', 'detective', 'det', 'inspector', 'sergeant', 'sgt', 'captain', 'capt', 'general', 'gen', 'colonel', 'col', 'coach', 'councillor', 'cllr'])
 // first names that are also everyday capitalised words; we don't trust them alone
-const PARTICLES = new Set(['de', 'del', 'della', 'der', 'van', 'von', 'bin', 'bint', 'al', 'el', 'la', 'le', 'du', 'da', 'dos', 'di', 'ibn', 'ben', 'mac', 'st'])
+var PARTICLES = new Set(['de', 'del', 'della', 'der', 'van', 'von', 'bin', 'bint', 'al', 'el', 'la', 'le', 'du', 'da', 'dos', 'di', 'ibn', 'ben', 'mac', 'st'])
 
 // ---------------------------------------------------------------------------
 // the reader

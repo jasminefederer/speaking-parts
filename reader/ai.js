@@ -15,12 +15,12 @@ globalThis.SP = globalThis.SP || {}
 
 SP.ai = {}
 
-const AI_OPTIONS = {
+var AI_OPTIONS = {
   expectedInputs: [{ type: 'text', languages: ['en'] }],
   expectedOutputs: [{ type: 'text', languages: ['en'] }],
 }
 
-const AI_SYSTEM = `You read news articles and list the named people in them. Report only what the text says, copying words exactly.
+var AI_SYSTEM = `You read news articles and list the named people in them. Report only what the text says, copying words exactly.
 
 For each named person give:
 - name: their name as first written in the text.
@@ -31,7 +31,7 @@ For each named person give:
 
 Only include real people who are named. Leave out organisations, places, and the article's author.`
 
-const AI_SCHEMA = {
+var AI_SCHEMA = {
   type: 'object',
   properties: {
     people: {
