@@ -180,3 +180,6 @@ tests/they-check.cjs checks all of this (node tests/they-check.cjs). the test ar
 
 **2026-12-10. nothing to say once chrome's ai is installed.**
 settings only mentions the built-in ai when there's something to do or know (not downloaded, downloading, or this computer can't run it). once it's ready, that line is empty and hidden.
+
+**2026-12-10. famous people aren't gendered from what the ai knows.**
+asked whether an article calling taylor swift "they" should read her as a woman because the ai knows who she is. no, for now: the method only counts what's on the page, a small model's memory of a person's gender is uncertain (so it should count as not gendered), and some famous people use "they" (sam smith, demi lovato), which the rule would override. an article about her says "she" somewhere almost always, and that already decides it from the text ("woman (text)"). noted in docs/future.md.
