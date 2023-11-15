@@ -129,6 +129,7 @@ function totals(ledger) {
   const w = { woman: sum((c) => c.words.woman), man: sum((c) => c.words.man), unknown: sum((c) => c.words.unknown) }
   const wAll = w.woman + w.man + w.unknown
   const named = sum((c) => c.people.woman)
+  const namedMen = sum((c) => c.people.man)
   const through = { woman: sum((c) => c.through.woman), man: sum((c) => c.through.man) }
   const looks = { woman: sum((c) => c.looks.woman), man: sum((c) => c.looks.man) }
 
@@ -136,10 +137,10 @@ function totals(ledger) {
   const main = []
   main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}`)
   if (spAll) main.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
-  if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words.`)
-  if (named) main.push(`${s(named, 'woman', 'women')} named. ${sp.woman} got to speak.`)
-  if (through.woman || through.man) main.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
-  if (looks.woman || looks.man) main.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
+  if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words, <span class="m">men ${pct(w.man, wAll)}</span>.`)
+  if (named || namedMen) main.push(`${s(named, 'woman', 'women')} named, ${sp.woman} got to speak. <span class="m">${s(namedMen, 'man', 'men')}</span> named, ${sp.man} got to speak.`)
+  if (through.woman || through.man) main.push(`${s(through.woman, 'woman', 'women')} introduced through someone else, <span class="m">men ${through.man}</span>.`)
+  if (looks.woman || looks.man) main.push(`${s(looks.woman, 'woman', 'women')} described by their looks, <span class="m">men ${looks.man}</span>.`)
 
   return main
 }

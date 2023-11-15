@@ -225,31 +225,34 @@ function marksFor(verified) {
 
 // what you see when you hover a name's label: how their gender was decided,
 // then whether they were quoted, then how they were introduced.
-// plain full sentences, the way you'd say it out loud.
+// proper sentences, with capitals, the way you'd say it out loud.
 function whyNote(p, isAuthor) {
   const lines = []
   const they = (p.evidence || []).some((e) => e.kind === 'they')
   const g = p.gender // 'woman', 'man' or 'unknown'
-  const her = g === 'woman' ? 'her' : g === 'man' ? 'his' : 'their'
+  const pn = g === 'woman' ? { is: "She's", isnt: "She isn't", wrote: 'She', obj: 'her', poss: 'her' }
+    : g === 'man' ? { is: "He's", isnt: "He isn't", wrote: 'He', obj: 'him', poss: 'his' }
+    : { is: "They're", isnt: "They aren't", wrote: 'They', obj: 'them', poss: 'their' }
+  const wrote = g === 'unknown' ? 'They wrote' : pn.wrote + ' wrote'
   if (p.how === 'text') {
     const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3).map((w) => `"${w}"`)
     const joined = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]
-    lines.push(words.length ? `counted as a ${g} because the article uses ${joined}.` : `counted as a ${g} because of how the article describes ${g === 'woman' ? 'her' : 'him'}.`)
+    lines.push(words.length ? `${pn.is} counted as a ${g} because the article uses ${joined}.` : `${pn.is} counted as a ${g} because of how the article describes ${pn.obj}.`)
   } else if (p.how === 'name') {
-    lines.push(`the article doesn't say, so ${her} gender is guessed from the first name. in the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
-    if (p.theyIgnored) lines.push(`the article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
+    lines.push(`The article doesn't say, so ${pn.poss} gender is guessed from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
+    if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
   } else if (they) {
     const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
-    lines.push(said ? `the article says "${said}", so they're counted as a person without a gender.` : `the article uses "they" for this person and the name doesn't say, so they're counted as a person without a gender.`)
+    lines.push(said ? `The article says "${said}", so they're counted as a person without a gender.` : `The article uses "they" for this person and the name doesn't say, so they're counted as a person without a gender.`)
   } else {
-    lines.push(`we can't tell this person's gender. the article doesn't say and the first name doesn't help.`)
+    lines.push(`We can't tell this person's gender. The article doesn't say and the first name doesn't help.`)
   }
   if (isAuthor) {
-    lines.push('wrote this article. authors aren\'t counted as speakers.')
+    lines.push(`${wrote} this article. Authors aren't counted as speakers.`)
   } else {
-    lines.push(p.speaks ? (p.words ? `quoted for ${p.words} words.` : 'speaks in the article.') : `this person isn't quoted anywhere in the article.`)
-    for (const f of p.through || []) lines.push(`introduced through someone else, as "${f.word.toLowerCase()}".`)
-    if ((p.looks || []).length) lines.push(`described by their looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
+    lines.push(p.speaks ? (p.words ? `${pn.is} quoted for ${p.words} words.` : `${pn.is} quoted in the article.`) : `${pn.isnt} quoted anywhere in the article.`)
+    for (const f of p.through || []) lines.push(`The article introduces ${pn.obj} through someone else, as "${f.word.toLowerCase()}".`)
+    if ((p.looks || []).length) lines.push(`The article mentions ${pn.poss} looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
   }
   return lines.join('\n')
 }
@@ -521,7 +524,7 @@ function sureNote(how) {
   if (how.none) parts.push(`unknown for ${n(how.none)}`)
   if (!parts.length) return ''
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]
-  return `gender is ${list}.`
+  return `Gender is ${list}.`
 }
 
 // "3 women, 6 men, 1 not gendered"
@@ -549,9 +552,9 @@ function renderBox() {
   // "2 women speak", "1 man speaks", "3 people with no gender speak"
   const speakNote = (n, cls) => {
     const verb = n === 1 ? 'speaks' : 'speak'
-    if (cls === 'woman') return `${n} ${n === 1 ? 'woman' : 'women'} ${verb}`
-    if (cls === 'man') return `${n} ${n === 1 ? 'man' : 'men'} ${verb}`
-    return `${n} ${n === 1 ? 'person' : 'people'} with no gender ${verb}`
+    if (cls === 'woman') return `${n} ${n === 1 ? 'woman' : 'women'} ${verb}.`
+    if (cls === 'man') return `${n} ${n === 1 ? 'man' : 'men'} ${verb}.`
+    return `${n} ${n === 1 ? 'person' : 'people'} with no gender ${verb}.`
   }
   // a coloured square and a number, with a note on hover
   const count = (n, cls, label) => {
