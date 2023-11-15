@@ -1,6 +1,10 @@
 @font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono-latin-400-normal.woff2); }
 
-:root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; }
+/* night is the default. day swaps the dark for light, and the acid yellow for a deeper aquamarine
+   (yellow vanishes on white). with no saved choice it follows the computer's light/dark setting. */
+:root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; --flag: #ff6a3d; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="night"]) { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --flag: #d9480f; } }
+:root[data-theme="day"] { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --flag: #d9480f; }
 * { box-sizing: border-box; }
 body {
   margin: 0; width: 300px; padding: 14px 16px 12px;
@@ -45,7 +49,7 @@ body { position: relative; min-height: 380px; }
 .panel { position: absolute; left: 0; right: 0; top: 40px; min-height: calc(100% - 40px); background: var(--bg);
   padding: 14px 16px 12px; font-size: 10px; line-height: 1.55; color: var(--dim); }
 .panel[hidden] { display: none; }
-.panel .head { color: var(--dim); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
+.panel .head { color: var(--ink); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
 .panel a { color: var(--woman); }
 .panel .sub { color: var(--ink); letter-spacing: .04em; margin-top: 14px; margin-bottom: 4px; }
 .panel .repo { display: inline-flex; align-items: center; gap: 6px; }
@@ -55,8 +59,11 @@ body { position: relative; min-height: 380px; }
 .close:hover { color: var(--ink); }
 
 /* forget my reading: a plain link, then a plain warning with yes / cancel */
-.panel .reset { margin-top: 12px; margin-bottom: 2px; }
+.panel .reset { margin-bottom: 2px; }
+/* night / day: both always shown, the one in use is bright */
+.panel a.pick { color: var(--dim); }
+.panel a.pick.on { color: var(--ink); text-decoration: none; cursor: default; }
 #forget-ask[hidden] { display: none; }
-#forget-yes { color: #ff6a3d; }
+#forget-yes { color: var(--flag); }
 
 #reader:empty { display: none; }

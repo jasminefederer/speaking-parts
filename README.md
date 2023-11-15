@@ -28,13 +28,13 @@ across everything you've read, the full results page reduces it to three finding
 
 ## what you see
 
-press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender. solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
+press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender (in day mode, yellow becomes a deeper aquamarine, since yellow vanishes on white). solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
 
-a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally in plain sentences, with a link to the full results.
+a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally in plain sentences, with a link to the full results. preferences has a night / day switch, which follows your computer until you pick one.
 
 ## your data
 
-it's free, and it all happens on your computer. your tally stays in this browser. it isn't linked to you or to any account, and nothing you read is sent anywhere. "forget my reading" in the popup's settings clears it.
+it's free, and it all happens on your computer. your tally stays in this browser. it isn't linked to you or to any account, and nothing you read is sent anywhere. "forget my reading" in the popup's preferences clears it.
 
 ## install (for now)
 

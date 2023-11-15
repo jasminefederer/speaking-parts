@@ -1,6 +1,8 @@
 @font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono-latin-400-normal.woff2); }
 
 :root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="night"]) { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --unknown: #8b8a83; } }
+:root[data-theme="day"] { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --unknown: #8b8a83; }
 * { box-sizing: border-box; }
 ::selection { background: #ff2e93; color: #fff; }
 body {

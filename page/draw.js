@@ -2,6 +2,7 @@
 // appear round names and round the words that justified a gender.
 //
 //   colour = gender      acid yellow: woman, violet: man, grey: not gendered
+//                        (in day mode: deeper aquamarine for women, on a light box)
 //   line   = how sure    solid: the text says so, dotted: guessed from the name,
 //                        dashed: no idea
 //   orange               introduced through someone else, or by their looks
@@ -16,8 +17,14 @@ globalThis.SP = globalThis.SP || {}
 const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
-.layer { --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; --flag: #ff6a3d; --ink: #0c0c0b;
+.layer { --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; --flag: #ff6a3d;
+  --bg: #0c0c0b;      /* the corner box and the hover notes */
+  --on: #0c0c0b;      /* letters on a coloured label */
+  --fg: #ecebe4; --dim: #8b8a83; --edge: #34342f; --edge2: #6b6b62; --shade: rgba(0,0,0,.55);
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+/* day: light box, dark letters, aquamarine instead of yellow (yellow vanishes on white) */
+.layer.day { --woman: #008a6e; --man: #6e4fe0; --unknown: #6b6a63; --flag: #d9480f;
+  --bg: #fafaf7; --on: #fff; --fg: #0c0c0b; --dim: #6b6a63; --edge: #dcdbd3; --edge2: #b9b8ae; --shade: rgba(0,0,0,.18); }
 .layer.hidden .box, .layer.hidden .under { visibility: hidden; }
 
 /* a faint neon fill (like a highlighter) so it reads on white pages and dark ones */
@@ -36,9 +43,9 @@ const CSS = `
 
 .tag { position: absolute; left: -1.5px; bottom: 100%; margin-bottom: 3px; white-space: nowrap;
   font: 600 9px/1 var(--mono); letter-spacing: .04em; padding: 2px 4px;
-  background: var(--c); color: var(--ink); }
-.box.dashed .tag { background: var(--ink); color: var(--c); outline: 1px dashed var(--c); }
-.box.author .tag { background: var(--ink); color: var(--c); outline: 1px solid var(--c); }
+  background: var(--c); color: var(--on); }
+.box.dashed .tag { background: var(--bg); color: var(--c); outline: 1px dashed var(--c); }
+.box.author .tag { background: var(--bg); color: var(--c); outline: 1px solid var(--c); }
 .box.on .tag { animation: tag-in .5s .25s ease-out both; }
 /* every name label can be hovered for a note on what decided it.
    only the little label, never the box, so you can still click the page underneath. */
@@ -53,12 +60,12 @@ const CSS = `
 .scan { position: absolute; height: 1.5px; pointer-events: none; background: var(--woman);
   box-shadow: 0 0 12px var(--woman), 0 0 2px var(--woman); }
 .scan span { position: absolute; right: 0; top: 4px; font: 9px/1 var(--mono); letter-spacing: .04em;
-  padding: 2px 4px; background: var(--woman); color: var(--ink); white-space: nowrap; }
+  padding: 2px 4px; background: var(--woman); color: var(--on); white-space: nowrap; }
 
 /* the corner box. its position lives on the element that holds it (see ensureBox) */
 .chip { position: relative; max-width: 280px; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none;
-  font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
-  border: 1px solid #34342f; padding: 7px 9px; opacity: .94; transition: opacity .4s; }
+  font: 10px/1.5 var(--mono); letter-spacing: .02em; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--edge); padding: 7px 9px; opacity: .94; transition: opacity .4s; }
 .chip:active { cursor: grabbing; }
 /* the full box: its text can be selected. you drag it by the verdict line instead. */
 .chip.full { user-select: text; -webkit-user-select: text; cursor: default; }
@@ -69,13 +76,13 @@ const CSS = `
 .chip:hover { opacity: 1; }
 .chip b, .chip span, .chip i { display: block; }
 .chip b { font-weight: 400; color: var(--woman); letter-spacing: .04em; }
-.chip i { font-style: normal; color: #8b8a83; }
+.chip i { font-style: normal; color: var(--dim); }
 .chip .gap-above { margin-top: 6px; }
 /* a line that can be hovered for a note: dotted underline */
-.chip .hint { cursor: help; text-decoration: underline dotted #8b8a83; text-underline-offset: 3px; width: fit-content; }
+.chip .hint { cursor: help; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; width: fit-content; }
 .chip .heard { margin-top: 4px; }
-.chip a { color: #8b8a83; cursor: pointer; text-decoration: none; }
-.chip a:hover { color: #ecebe4; }
+.chip a { color: var(--dim); cursor: pointer; text-decoration: none; }
+.chip a:hover { color: var(--fg); }
 .chip .ctl { float: right; display: inline; margin-left: 10px; }
 .chip .ctl a { margin-left: 8px; }
 .chip .foot { margin-top: 6px; }
@@ -90,8 +97,8 @@ const CSS = `
 /* hover notes, drawn like the rest of it: a black readout joined to the thing
    you're pointing at by a dotted line in that thing's colour */
 .gloss { position: fixed; z-index: 2; pointer-events: none; width: max-content; max-width: 240px; white-space: pre-line; text-align: left;
-  font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
-  border: 1px solid #6b6b62; box-shadow: 0 6px 18px rgba(0,0,0,.55); padding: 6px 8px; }
+  font: 10px/1.5 var(--mono); letter-spacing: .02em; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--edge2); box-shadow: 0 6px 18px var(--shade); padding: 6px 8px; }
 .gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
 .gloss.up::before { top: auto; bottom: -11px; }
 
@@ -102,6 +109,16 @@ const CSS = `
 `
 
 let host = null, layer = null, state = null
+
+// night or day. with no saved choice it follows the browser's light/dark setting.
+let theme = null
+const isDay = () => (theme ? theme === 'day' : matchMedia('(prefers-color-scheme: light)').matches)
+function paintTheme() {
+  if (layer) layer.classList.toggle('day', isDay())
+  if (box) box.classList.toggle('day', isDay())
+}
+chrome.storage.local.get('settings').then(({ settings = {} }) => { theme = settings.theme || null; paintTheme() })
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c) => { if (c.settings) { theme = (c.settings.newValue || {}).theme || null; paintTheme() } })
 
 function ensureLayer() {
   if (host && host.isConnected) return
@@ -115,6 +132,7 @@ function ensureLayer() {
   layer.className = 'layer'
   shadow.append(style, layer)
   document.documentElement.appendChild(host)
+  paintTheme()
 }
 
 SP.clear = function () {
@@ -424,6 +442,7 @@ function ensureBox() {
   box.className = 'layer'
   shadow.append(style, box)
   document.documentElement.appendChild(boxHost)
+  paintTheme()
   try { boxHost.showPopover() } catch (e) { /* older chrome: the z-index above still applies */ }
 }
 

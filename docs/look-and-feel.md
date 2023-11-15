@@ -11,7 +11,7 @@ references: @rybinfx (crawlers, boxes on text), the poetry-from-webpages artist 
 ## the visual grammar
 
 colour is gender:
-- acid yellow `#e4ff3a`: woman
+- acid yellow `#e4ff3a`: woman (day mode: aquamarine `#008a6e`, violet `#6e4fe0`, on `#fafaf7`)
 - violet `#a58cff`: man (a duller neon, so the page centres women for once)
 - grey `#b4b3ab`: not gendered
 - orange `#ff6a3d`: introduced through someone else, or by their looks
@@ -33,7 +33,7 @@ black, monospace, small. a button, then plain sentences. no charts, no bars, no 
 
 "41 articles read. 6 of 38 passed the speaking parts test. speaking parts: women 19%, men 74%..."
 
-the verdict verb is in caps ("FAILS the speaking parts test") so a fail reads as the article failing, not the extension. settings and about are folded away: the main view is the button, this page, the total and the auto-scan box.
+the verdict verb is in caps ("FAILS the speaking parts test") so a fail reads as the article failing, not the extension. preferences and about are folded away: the main view is the button, this page, the total and the auto-scan box.
 
 ## tone
 

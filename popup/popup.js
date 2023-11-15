@@ -1,6 +1,6 @@
 // the popup: a button and your running tally, in plain sentences. this article's own
 // numbers live on the page, in the corner box (which also says how sure it is, on hover).
-// settings and about are panels that open below the title.
+// preferences and about are panels that open below the title.
 
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
@@ -38,7 +38,7 @@ async function main() {
     }
   }
 
-  // settings and about are panels over the popup, opened from the links under the total
+  // preferences and about are panels over the popup, opened from the links under the total
   const close = () => { $('settings').hidden = true; $('about').hidden = true; $('panel-close').hidden = true }
   const open = (name) => (e) => { e.preventDefault(); $(name).hidden = false; $('panel-close').hidden = false }
   $('settings-link').onclick = open('settings')
@@ -53,6 +53,24 @@ async function main() {
     delete settings.authors // the authors checkbox is retired too
     await chrome.storage.local.set({ settings })
   }
+
+  // night / day. with no saved choice it follows the computer.
+  const paintTheme = () => {
+    const day = SP_THEME.isDay(settings.theme)
+    $('theme-day').classList.toggle('on', day)
+    $('theme-night').classList.toggle('on', !day)
+  }
+  const pickTheme = (t) => async (e) => {
+    e.preventDefault()
+    settings.theme = t
+    SP_THEME.apply(t)
+    paintTheme()
+    const cur = (await chrome.storage.local.get('settings')).settings || {}
+    await chrome.storage.local.set({ settings: { ...cur, theme: t } })
+  }
+  $('theme-night').onclick = pickTheme('night')
+  $('theme-day').onclick = pickTheme('day')
+  paintTheme()
 
   // which reader this computer can run
   showAiStatus()

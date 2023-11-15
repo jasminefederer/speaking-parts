@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <link rel="stylesheet" href="popup.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <p class="name">speaking parts</p>
@@ -15,14 +16,18 @@
 
   <footer>
     <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
-    <p class="dim"><a href="#" id="settings-link">settings</a> · <a href="#" id="about-link">about</a></p>
+    <p class="dim"><a href="#" id="settings-link">preferences</a> · <a href="#" id="about-link">about</a></p>
   </footer>
 
-  <!-- settings and about: panels that cover the popup, so the main view stays quiet -->
+  <!-- preferences and about: panels that cover the popup, so the main view stays quiet -->
   <div id="settings" class="panel" hidden>
-    <p class="head">settings</p>
+    <p class="head">preferences</p>
     <p id="reader"></p>
+    <p class="sub">appearance</p>
+    <p><a href="#" class="pick" id="theme-night">night</a> · <a href="#" class="pick" id="theme-day">day</a></p>
+    <p class="sub">privacy</p>
     <p>your tally stays in this browser. it isn't linked to you or to any account, and nothing you read is sent anywhere.</p>
+    <p class="sub">reset</p>
     <p class="reset"><a href="#" id="forget">forget my reading</a></p>
     <div id="forget-ask" hidden>
       <p>this clears the running count of every article you've read, and can't be undone.</p>
