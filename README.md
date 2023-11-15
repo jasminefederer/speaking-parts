@@ -2,11 +2,13 @@
 
 a bechdel test for the news.
 
-a chrome extension that reads the article you're on and asks: do two named women get to speak, as themselves, and not as someone's wife or by their looks? then it keeps a running total across everything you read.
+who gets quoted decides whose knowledge counts. in the news, women are about a quarter of the people seen or heard ([gmmp, 2025](https://whomakesthenews.org/)). when they do appear, they're often introduced as someone's wife or mother, or by how they look. nobody counts this in their own reading, so speaking parts does.
 
-one article doesn't tell you much. a few hundred do.
+it's a chrome extension that reads the article you're on and asks: do two named women get to speak, as themselves, and not as someone's wife or by their looks? then it keeps a running total across everything you read. one article doesn't tell you much. a few hundred do.
 
-## the bechdel test
+gender is one gap among many. who gets heard is also shaped by factors like race, class, sexuality and disability, and they rarely act alone. this counts one of them. it doesn't try to guess anything else about anyone, like their race or sexuality, because it couldn't do that honestly.
+
+## the test
 
 a 1985 comic strip rule by alison bechdel: a film passes if it has at least two women in it, who talk to each other, about something other than a man. tiny, blunt, and telling when you apply it to hundreds of films. speaking parts does the same thing to news. more in [docs/context.md](docs/context.md), or https://en.wikipedia.org/wiki/Bechdel_test.
 
@@ -22,11 +24,17 @@ fewer than two people quoted and it isn't tested.
 
 separately, when women are a clearly smaller share of the people quoted than of the people named, it says so: "named isn't the same as heard."
 
+across everything you've read, the full results page reduces it to three findings: how many women appear (**seen**), how many of those get to speak (**heard**), and how many are introduced through someone else or by their looks (**framed**), each next to the same number for men.
+
 ## what you see
 
 press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender. solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
 
-the popup keeps the total in plain sentences.
+a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally in plain sentences, with a link to the full results.
+
+## your data
+
+it's free, and it all happens on your computer. your tally stays in this browser. it isn't linked to you or to any account, and nothing you read is sent anywhere. "forget my reading" in the popup's settings clears it.
 
 ## install (for now)
 
@@ -39,31 +47,34 @@ the popup keeps the total in plain sentences.
 
 the short version: find the article, read it, check every claim against the page, score it, draw it, remember it. the long version is in [docs/how-it-works.md](docs/how-it-works.md), and the story of how each step was built, in plain language, is in [docs/methodology.md](docs/methodology.md).
 
-it's free and it all happens on your computer. if your machine can run chrome's built-in ai, it uses that. if not, plain rules. either way the ai only suggests. if it can't point at the words on the page, it doesn't count.
+if your machine can run chrome's built-in ai, it uses that. if not, plain rules. either way the ai only suggests. if it can't point at the words on the page, it doesn't count.
 
 ## the method
 
-[docs/method.md](docs/method.md). it's the point of the whole thing.
+[docs/method.md](docs/method.md). it's the point of the whole thing. [docs/decisions.md](docs/decisions.md) says why each rule is the way it is, and [docs/future.md](docs/future.md) lists ideas that were left out on purpose, and why.
 
-## what it can get wrong
+## how accurate it is
+
+genders are predicted: from the article's own words where it says, from a first name where it doesn't. so it can be wrong, especially with gender-neutral names. gender isn't binary, though most news is written as if it is. if an article calls someone non-binary, or their name doesn't tell, they're counted as a person but not sorted into women or men.
 
 - it's an experiment. it finds people by pattern-matching, so it misses some and invents a few. the boxes show you where.
 - gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.
-- if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. jordan, taylor and casey don't get guessed at all, and neither do short forms that stand for both a man's and a woman's name, like sam and alex.
-- the name lists are mostly us and european. names from elsewhere are more often left unknown, or guessed less well.
-- gender isn't binary. anyone the article calls "they", or that it can't tell, is left ungendered (a dashed grey box). nobody is forced into a column.
+- if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. jordan, taylor and casey don't get guessed at all, and neither do short forms that stand for both a man's and a woman's name, like sam and alex. more in [first names](#first-names).
+- a "they" straight after "said" is often a group, so on its own it doesn't override a name the lists are sure about. "they" leaves someone ungendered when their name doesn't tell us, or when the article says so in words (non-binary, genderqueer...). a title or a "he" or "she" always wins over "they", and a "they" never makes a new person.
+- it doesn't use what a model might know about a famous name. only the article's own words count.
 - a "she" or "he" is matched to the nearest likely person. usually right, not always.
 - quotes with unusual wording get missed.
-- authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed (the popup counts those), and an author's gender is often a name guess too.
+- the article is found by looking for the biggest block of paragraph text, skipping menus, sidebars and blocks that are mostly links. an unusual page layout can still fool it.
+- authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed, and an author's gender is often a name guess too.
 - the ai reader, when your chrome has one, can be wrong as well. anything it claims has to be found on the page or it's thrown out.
-
-and the big one: gender is one gap among many. race, class, sexuality, disability and more shape who gets heard in the news too, often at once. this only counts one of them. it doesn't try to guess anyone's race or sexuality from their name, because it couldn't do that honestly.
 
 ## try it without installing
 
 ```
 node tests/run.cjs        # the reader, on some test articles
+node tests/they-check.cjs # how "they" and gender-neutral names are handled
 open tests/demo.html      # a fake news page, press scan
+open tests/sidebar.html   # checks names in a "more stories" rail aren't read
 ```
 
 ## first names
@@ -102,7 +113,7 @@ data/names-gfdl.js           built from nam_dict. in git. gfdl licensed
 data/LICENSE-GFDL.txt        the licence for the file above
 ```
 
-**the limits, said plainly**
+**the limits of names, said plainly**
 
 - names are a guess about probability, not a fact about a person. registered sex at birth isn't gender, and gender isn't binary.
 - the lists are mostly american, european and asian. there's very little from africa, and many chinese, yoruba and japanese given names are missing (wei, xiaoming, olu, yuki). some of those are unisex anyway, so "unknown" is often the honest answer.
@@ -126,7 +137,7 @@ what this uses, what it was inspired by, and what was looked at and left alone. 
 - alison bechdel, "the rule", dykes to watch out for (1985), idea credited to liz wallace. https://en.wikipedia.org/wiki/Bechdel_test. took: the shape of the whole project, a tiny test applied over and over. dates and credits are in [docs/context.md](docs/context.md).
 - bylines by melanie hoff and kira simon-kennedy (2017). https://github.com/melaniehoff/bylines. a chrome extension that pulls up a mock paywall after you've read 10 articles in a row written by men, to draw attention to the under-representation of women writers in major publications. took: the idea of a browser extension that makes your own reading pattern by author gender visible. no code used (it has no licence and is manifest v2). this project counts who wrote the article too, but its main question is who speaks inside it.
 - blevins and mullen, "jane, john ... leslie? a historical method for algorithmic gender prediction", digital humanities quarterly (2015), and their r package. https://github.com/lmullen/gender. took: the approach of guessing gender from historical baby-name counts, and their warning that it measures sex assigned at birth and is only really useful for groups of people in the aggregate. the code here is my own, simpler version.
-- global media monitoring project (gmmp), run by wacc. https://whomakesthenews.org/. its 2025 report says just a quarter of the people seen or heard in the news are women. took: a sanity check. if this tool's totals come out wildly different, look at the method before celebrating.
+- global media monitoring project (gmmp, 2025), run by wacc. https://whomakesthenews.org/. its 2025 report says just a quarter of the people seen or heard in the news are women. this is the figure in the opening of this readme and in the extension's about panel. also used as a sanity check: if this tool's totals come out wildly different, look at the method before celebrating. gmmp counts the whole news ecosystem, and this counts one reader's diet, so the two shouldn't be compared directly.
 - visual: @rybinfx's work on machine systems meeting the text on a page, boxes drawn round words. (also an artist who makes poems from words on webpages. name to add.)
 
 **looked at, not used**

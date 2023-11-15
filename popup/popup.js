@@ -4,7 +4,6 @@
 
 const $ = (id) => document.getElementById(id)
 const ALL_SITES = ['https://*/*', 'http://*/*']
-let showAuthors = false // a setting, off by default
 
 main()
 
@@ -25,7 +24,6 @@ async function main() {
   }
 
   // running tally
-  showAuthors = !!settings.authors
   renderTotal(ledger)
 
   // auto mode. asking for permission can close the popup, so the background
@@ -50,22 +48,14 @@ async function main() {
   // there's no reader menu any more: it's always chrome's built-in ai if the computer
   // can run it, the rules if not. (tests/demo.html still sets 'rules' and 'compare'
   // for testing.) if an older version saved a choice, drop it so it can't stick.
-  if (settings.reader) {
+  if (settings.reader || 'authors' in settings) {
     delete settings.reader
+    delete settings.authors // the authors checkbox is retired too
     await chrome.storage.local.set({ settings })
   }
 
   // which reader this computer can run
   showAiStatus()
-
-  // authors in the tally: off unless you turn it on here
-  $('authors').checked = showAuthors
-  $('authors').onchange = async (e) => {
-    showAuthors = e.target.checked
-    const { settings = {}, ledger = [] } = await chrome.storage.local.get(['settings', 'ledger'])
-    await chrome.storage.local.set({ settings: { ...settings, authors: showAuthors } })
-    renderTotal(ledger)
-  }
 
   // forget my reading: asks first, in the panel, with yes / cancel
   const ask = (open) => { $('forget-ask').hidden = !open; $('forget').hidden = open }
@@ -90,21 +80,20 @@ function say(text) {
   $('here').appendChild(p)
 }
 
-// the running tally. authors only show if you've turned them on in settings.
+// the running tally.
 function renderTotal(ledger) {
-  const t = totals(ledger)
-  if (!t) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
+  const lines = totals(ledger)
+  if (!lines) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
   $('total').innerHTML =
-    t.main.map((l) => `<p>${l}</p>`).join('') +
-    (showAuthors && t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '') +
+    lines.map((l) => `<p>${l}</p>`).join('') +
     `<p class="links"><a href="#" id="results-link">full results →</a></p>`
   // full results opens in its own tab
   $('results-link').onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
 }
 
 // the running total, as plain sentences. no charts.
-// returns { main, authors } (lists of html lines), or null if nothing's been read.
-// authors are listed separately: who wrote what you read isn't part of the test.
+// returns the lines of html (a list), or null if nothing's been read.
+// authors aren't in the tally: they're still saved with each article, see docs/future.md.
 function totals(ledger) {
   const n = ledger.length
   if (!n) return null
@@ -115,7 +104,6 @@ function totals(ledger) {
 
   const scored = ledger.filter((e) => e.scored)
   const passed = scored.filter((e) => e.pass)
-  const solo = n - scored.length
   const sp = { woman: sum((c) => c.speakers.woman), man: sum((c) => c.speakers.man), unknown: sum((c) => c.speakers.unknown) }
   const spAll = sp.woman + sp.man + sp.unknown
   const w = { woman: sum((c) => c.words.woman), man: sum((c) => c.words.man), unknown: sum((c) => c.words.unknown) }
@@ -123,23 +111,6 @@ function totals(ledger) {
   const named = sum((c) => c.people.woman)
   const through = { woman: sum((c) => c.through.woman), man: sum((c) => c.through.man) }
   const looks = { woman: sum((c) => c.looks.woman), man: sum((c) => c.looks.man) }
-  const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), none: sum((c) => c.how.none) }
-  const howAll = how.text + how.name + how.none
-
-  // who wrote what you read. older entries (from before authors were counted) have no author counts.
-  const au = { woman: sum((c) => (c.authors ? c.authors.woman : 0)), man: sum((c) => (c.authors ? c.authors.man : 0)), unknown: sum((c) => (c.authors ? c.authors.unknown : 0)) }
-  const auAll = au.woman + au.man + au.unknown
-  // articles with no author found are counted on their own, so they can't quietly skew the percentages
-  const withAuthorInfo = ledger.filter((e) => Array.isArray(e.authors)) // older entries predate author counting
-  const noAuthor = withAuthorInfo.filter((e) => !e.authors.length).length
-  // do women get quoted more when a woman wrote it? only articles whose authors are all women, or all men
-  const by = (g) => {
-    const mine = ledger.filter((e) => e.counts.authors && e.counts.authors[g] > 0 && e.counts.authors[g] === e.counts.authors.woman + e.counts.authors.man + e.counts.authors.unknown)
-    const spoke = mine.reduce((a, e) => a + e.counts.speakers.woman + e.counts.speakers.man + e.counts.speakers.unknown, 0)
-    const women = mine.reduce((a, e) => a + e.counts.speakers.woman, 0)
-    return { n: mine.length, spoke, women }
-  }
-  const byW = by('woman'), byM = by('man')
 
   // the main view
   const main = []
@@ -150,17 +121,7 @@ function totals(ledger) {
   if (through.woman || through.man) main.push(`${through.woman} introduced through someone else. men: ${through.man}.`)
   if (looks.woman || looks.man) main.push(`${looks.woman} described by their looks. men: ${looks.man}.`)
 
-  // authors, on their own at the bottom. counted one by one (an article has an author, or a few),
-  // so no percentages of "an article's author".
-  const authors = []
-  if (auAll) {
-    const bits = [s(au.woman, 'woman', 'women'), s(au.man, 'man', 'men')]
-    if (au.unknown) bits.push(`${au.unknown} not gendered`)
-    authors.push(`authors you've read: ${bits.join(', ')}.${noAuthor ? ` none found on ${noAuthor} of ${withAuthorInfo.length} articles.` : ''}`)
-  } else if (noAuthor) authors.push(`authors you've read: none found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
-  if (byW.spoke && byM.spoke) authors.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
-
-  return { main, authors }
+  return main
 }
 
 // ---------------------------------------------------------------------------

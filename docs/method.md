@@ -56,13 +56,13 @@ this is called the speaking parts test, not the bechdel test. it's after bechdel
 
 a second line, separate from the ladder. it shows when women's share of the people quoted is 15 or more points below their share of the people named. only checked with 4+ people named and 2+ quoted, because with fewer, one quote swings the numbers too much. an article can pass and still get it.
 
-## 5b. the author (a separate tally, not part of the ladder)
+## 5b. the author (saved, but not part of the ladder or the tally)
 
 the person who wrote the article is not a source. they never get a speaking part and never move the ladder.
 
 they are counted anyway, because who writes is part of the pattern. found from the page only: the byline, an "about the author" blurb, or the page's own metadata (author tags). gendered in the same order of trust as everyone else: a he/she or title in the blurb (solid box), else the first name (dotted, with a "?"), else unknown (dashed). drawn with an "author" label so it can't be mistaken for a speaking part.
 
-the total keeps its own line for authors, and compares how many women are quoted in articles written by women vs by men.
+authors are saved with each article, but they aren't in the popup's tally for now: the three findings don't use them. see future.md.
 
 limits: bylines come in a hundred layouts and some are missed. a metadata-only author has no box because there's nothing on screen to point at. a news agency or desk ("staff", "the associated press") is skipped on purpose. several authors are each counted.
 
