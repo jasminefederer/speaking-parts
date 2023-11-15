@@ -183,3 +183,6 @@ settings only mentions the built-in ai when there's something to do or know (not
 
 **2026-12-10. famous people aren't gendered from what the ai knows.**
 asked whether an article calling taylor swift "they" should read her as a woman because the ai knows who she is. no, for now: the method only counts what's on the page, a small model's memory of a person's gender is uncertain (so it should count as not gendered), and some famous people use "they" (sam smith, demi lovato), which the rule would override. an article about her says "she" somewhere almost always, and that already decides it from the text ("woman (text)"). noted in docs/future.md.
+
+**2026-12-10. "how sure is this?" moved from the popup to the corner box.**
+it described the whole tally, but the popup is already just the headline numbers, and full results ends with how much was guessed from names. the useful version is per article: hover the count line in the corner box's full view ("2 women, 1 man, 2 not gendered", dotted underline) for "how sure: 4 gendered by the article's own words, 1 guessed from first names, 2 not gendered. gender isn't binary and neither is this machine's confidence." hover notes now have a lighter border and a soft shadow so they read as a separate layer over the page.

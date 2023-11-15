@@ -43,15 +43,6 @@ a:hover { color: var(--ink); }
 /* selected text: hot pink, white letters */
 ::selection { background: #ff2e93; color: #fff; }
 
-/* "how sure is this?": a hover note in the same style as the page's notes.
-   a black readout, joined to the words by a dotted line. */
-.sure { position: relative; color: var(--dim); border-bottom: 1px dotted var(--dim); cursor: help; }
-/* anchored to the right edge of the words, so it stays inside the 300px popup */
-.gloss { display: none; position: absolute; right: 0; bottom: 100%; margin-bottom: 11px; width: 220px;
-  padding: 6px 8px; background: var(--bg); color: var(--ink); border: 1px solid #34342f;
-  font-size: 10px; line-height: 1.5; letter-spacing: .02em; text-align: left; }
-.gloss::before { content: ""; position: absolute; right: 8px; top: 100%; height: 10px; border-left: 1px dotted var(--dim); }
-.sure:hover .gloss { display: block; }
 
 /* settings and about: cover the whole popup, scroll if they have to */
 body { position: relative; min-height: 380px; }

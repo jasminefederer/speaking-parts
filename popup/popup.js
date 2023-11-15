@@ -1,5 +1,5 @@
 // the popup: a button and your running tally, in plain sentences. this article's own
-// numbers live on the page, in the corner box. "how sure is this?" is a hover note.
+// numbers live on the page, in the corner box (which also says how sure it is, on hover).
 // settings and about are panels that open below the title.
 
 const $ = (id) => document.getElementById(id)
@@ -97,13 +97,13 @@ function renderTotal(ledger) {
   $('total').innerHTML =
     t.main.map((l) => `<p>${l}</p>`).join('') +
     (showAuthors && t.authors.length ? `<div class="authors">${t.authors.map((l) => `<p>${l}</p>`).join('')}</div>` : '') +
-    `<p class="links"><span class="sure">how sure is this?<span class="gloss">${t.sure}</span></span> · <a href="#" id="results-link">full results →</a></p>`
+    `<p class="links"><a href="#" id="results-link">full results →</a></p>`
   // full results opens in its own tab
   $('results-link').onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
 }
 
 // the running total, as plain sentences. no charts.
-// returns { main, authors, sure } (lists of html lines), or null if nothing's been read.
+// returns { main, authors } (lists of html lines), or null if nothing's been read.
 // authors are listed separately: who wrote what you read isn't part of the test.
 function totals(ledger) {
   const n = ledger.length
@@ -160,12 +160,7 @@ function totals(ledger) {
   } else if (noAuthor) authors.push(`authors you've read: none found on ${noAuthor} of ${withAuthorInfo.length} articles.`)
   if (byW.spoke && byM.spoke) authors.push(`women are ${pct(byW.women, byW.spoke)} of speaking parts when a woman wrote it (${s(byW.n, 'article')}), ${pct(byM.women, byM.spoke)} when a man did (${s(byM.n, 'article')}).`)
 
-  // the hover note on "how sure is this?"
-  const sure = howAll
-    ? `genders: ${pct(how.text, howAll)} from the text, ${pct(how.name, howAll)} guessed from first names, ${pct(how.none, howAll)} unknown. gender isn't binary and neither is this machine's confidence.`
-    : 'no genders counted yet.'
-
-  return { main, authors, sure }
+  return { main, authors }
 }
 
 // ---------------------------------------------------------------------------

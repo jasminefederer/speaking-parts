@@ -71,6 +71,8 @@ const CSS = `
 .chip b { font-weight: 400; color: var(--woman); letter-spacing: .04em; }
 .chip i { font-style: normal; color: #8b8a83; }
 .chip .gap-above { margin-top: 6px; }
+/* a line that can be hovered for a note: dotted underline */
+.chip .hint { cursor: help; text-decoration: underline dotted #8b8a83; text-underline-offset: 3px; width: fit-content; }
 .chip .heard { margin-top: 4px; }
 .chip a { color: #8b8a83; cursor: pointer; text-decoration: none; }
 .chip a:hover { color: #ecebe4; }
@@ -87,9 +89,9 @@ const CSS = `
 
 /* hover notes, drawn like the rest of it: a black readout joined to the thing
    you're pointing at by a dotted line in that thing's colour */
-.gloss { position: fixed; z-index: 2; pointer-events: none; max-width: 240px; white-space: pre-line; text-align: left;
+.gloss { position: fixed; z-index: 2; pointer-events: none; width: max-content; max-width: 240px; white-space: pre-line; text-align: left;
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: #ecebe4; background: var(--ink);
-  border: 1px solid #34342f; padding: 6px 8px; }
+  border: 1px solid #6b6b62; box-shadow: 0 6px 18px rgba(0,0,0,.55); padding: 6px 8px; }
 .gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
 .gloss.up::before { top: auto; bottom: -11px; }
 
@@ -238,6 +240,7 @@ function showGloss(target, text, color) {
   g.className = 'gloss'
   g.style.setProperty('--c', color || 'var(--unknown)')
   g.textContent = text // full text first, to measure it
+  g.style.left = '0px'; g.style.top = '0px' // measure from the corner, so the text wraps the way it will when it's placed
   container.appendChild(g)
   const t = target.getBoundingClientRect(), r = g.getBoundingClientRect()
   // below the thing if there's room, above if not
@@ -473,6 +476,15 @@ function act(name) {
   if (name === 'toggle' && quiet) SP.reveal(article, verified, score, 'full')
 }
 
+// the hover note on the count line: how the genders in this article were decided
+function sureNote(how) {
+  const total = how.text + how.name + how.none
+  if (!total) return ''
+  const s = (n, w) => `${n} ${w}`
+  return `how sure: ${s(how.text, 'gendered by the article\'s own words')}, ${s(how.name, 'guessed from first names')}, ${s(how.none, 'not gendered')}.\n` +
+    `gender isn't binary and neither is this machine's confidence.`
+}
+
 // "3 women, 6 men, 1 not gendered"
 function countedText(c) {
   if (!(c.woman + c.man + c.unknown)) return 'nobody is quoted'
@@ -519,7 +531,10 @@ function renderBox() {
     const ctl = make('span', 'ctl')
     ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
     chip.append(ctl, make('b', '', SP.verdict(score)), make('span', '', score.label))
-    chip.append(make('i', 'gap-above', "this article's speaking parts, counted:"), make('span', '', countedText(c)))
+    const counted = make('span', 'hint', countedText(c))
+    const sure = sureNote(score.counts.how)
+    if (sure) gloss(counted, sure, 'var(--unknown)')
+    chip.append(make('i', 'gap-above', "this article's speaking parts, counted:"), counted)
     // this article next to everything you've read (once there's more than this one)
     if (boxArgs.across !== null) chip.append(make('i', '', `across your reading: women ${boxArgs.across}% of speaking parts.`))
     const gap = SP.gap(score.counts)
