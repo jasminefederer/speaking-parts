@@ -8,6 +8,7 @@ const READER_FILES = [
   'lib/compromise.js',
   'data/names.js',
   'data/names-gfdl.js',
+  'data/people.js',
   'reader/words.js',
   'reader/rules.js',
   'reader/author.js',

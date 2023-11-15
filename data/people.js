@@ -1,0 +1,19 @@
+// known people: public figures whose gender we know from somewhere other than the article.
+// used only when the article itself doesn't say ("she", "Mr", "mother"...). it's checked
+// before a first-name guess, because it's about this person, not about everyone with the name.
+//
+// each entry: full name (lowercase) -> gender ('woman', 'man' or 'nonbinary') and where
+// that came from. 'nonbinary' leaves the person ungendered, the same as the article saying so.
+//
+// for now every entry is added and checked by hand. the plan is to fill this from wikidata
+// (public, free to reuse), shipped inside the extension so no names are ever sent anywhere.
+// see docs/decisions.md.
+
+globalThis.SP_PEOPLE = {
+  // from a bbc article on israel's new prime minister (2026-12-10). both are quoted, and
+  // the article never says "he" about either of them in a way the reader can tie to them.
+  'anshel pfeffer': { gender: 'man', source: 'checked by hand' },
+  'nevo cohen': { gender: 'man', source: 'checked by hand' },
+}
+
+if (typeof module !== 'undefined') module.exports = globalThis.SP_PEOPLE

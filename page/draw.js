@@ -197,7 +197,8 @@ SP.startReading = function (article, label) {
 // ---------------------------------------------------------------------------
 function marksFor(verified) {
   const marks = []
-  const style = { text: 'solid', name: 'dotted', none: 'dashed' }
+  // a known public figure is as sure as the article saying it, so it's solid too
+  const style = { text: 'solid', known: 'solid', name: 'dotted', none: 'dashed' }
   const word = { woman: 'woman', man: 'man', unknown: 'not gendered' }
   for (const p of verified.people) {
     const c = `var(--${p.gender})`
@@ -237,6 +238,12 @@ function whyNote(p, isAuthor) {
     const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3).map((w) => `"${w}"`)
     const joined = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]
     lines.push(words.length ? `${pn.is} counted as a ${g} because the article uses ${joined}.` : `${pn.is} counted as a ${g} because of how the article describes ${pn.obj}.`)
+  } else if (p.how === 'known') {
+    const k = SP.knownPerson(p) || {}
+    const where = k.source === 'checked by hand' ? 'a list of public figures that was checked by hand' : `a list of public figures (${k.source || 'see data/people.js'})`
+    lines.push(k.gender === 'nonbinary'
+      ? `The article doesn't say, but this person is non-binary according to ${where}, so they're counted as a person without a gender.`
+      : `The article doesn't say, but ${pn.is.toLowerCase()} listed as a ${g} in ${where}.`)
   } else if (p.how === 'name') {
     lines.push(`The article doesn't say, so this is a guess from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
     if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
@@ -519,6 +526,7 @@ function sureNote(how) {
   const n = (x) => (x === 1 ? '1 person' : `${x} people`)
   const parts = []
   if (how.text) parts.push(`known from the article's own words for ${n(how.text)}`)
+  if (how.known) parts.push(`taken from the list of public figures for ${n(how.known)}`)
   if (how.name) parts.push(`guessed from a first name for ${n(how.name)}`)
   if (how.none) parts.push(`unknown for ${n(how.none)}`)
   if (!parts.length) return ''

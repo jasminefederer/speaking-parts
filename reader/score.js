@@ -91,6 +91,7 @@ SP.score = function (verified) {
       how: {
         text: people.filter((p) => p.how === 'text').length,
         name: people.filter((p) => p.how === 'name').length,
+        known: people.filter((p) => p.how === 'known').length,
         none: people.filter((p) => p.how === 'none').length,
       },
     },
@@ -122,7 +123,7 @@ SP.findings = function (ledger) {
     man: Math.min(c.people.man, c.through.man + c.looks.man),
     unknown: 0,
   })
-  const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), none: sum((c) => c.how.none) }
+  const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), known: sum((c) => c.how.known || 0), none: sum((c) => c.how.none) }
   const namedAll = named.woman + named.man + named.unknown
   const scored = ledger.filter((e) => e.scored)
 
@@ -134,7 +135,7 @@ SP.findings = function (ledger) {
     heard: { woman: pct(spoke.woman, named.woman), man: pct(spoke.man, named.man) },
     framed: { woman: pct(framed.woman, named.woman), man: pct(framed.man, named.man) },
     named,
-    guessed: pct(how.name, how.text + how.name + how.none), // % of genders that came from first names
+    guessed: pct(how.name, how.text + how.name + how.known + how.none), // % of genders that came from first names
   }
 }
 

@@ -66,8 +66,16 @@ SP.verify = function (reading, text, nlp) {
     } else if (pr.man >= 2 * pr.woman && pr.man > 0) {
       gender = 'man'; how = 'text'
     }
+    // a known public figure (data/people.js), when the article doesn't say. it comes after
+    // words like "non-binary" in the article, and before "they" and a first-name guess:
+    // an article calling taylor swift "they" still counts her as a woman, and someone the
+    // list knows is non-binary stays ungendered.
+    const known = how === 'text' || identity.length ? null : SP.knownPerson(p)
     if (how === 'text') {
       kept = evidence.filter((e) => e.gender === gender)
+    } else if (known) {
+      if (known.gender !== 'nonbinary') gender = known.gender
+      how = 'known'
     } else if (identity.length || (they.length && !SP.guessFromName(p.first, nlp))) {
       // the text says they're not a woman or a man ("non-binary"), or calls them "they" and
       // their name doesn't tell us either way: leave them ungendered, and box the words that show why
@@ -132,6 +140,17 @@ SP.verify = function (reading, text, nlp) {
 function dedupe(spans) {
   const seen = new Set()
   return spans.filter((s) => { const k = s.start + ':' + s.end; if (seen.has(k)) return false; seen.add(k); return true })
+}
+
+
+// is this a known public figure? matched on the full name as the article gives it,
+// or first + last name. returns { gender, source } or null.
+SP.knownPerson = function (p) {
+  const list = globalThis.SP_PEOPLE
+  if (!list || !p) return null
+  const keys = [p.name, p.first && p.last ? p.first + ' ' + p.last : null].filter(Boolean).map((k) => k.toLowerCase())
+  for (const k of keys) if (list[k]) return list[k]
+  return null
 }
 
 if (typeof module !== 'undefined') module.exports = SP

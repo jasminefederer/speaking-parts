@@ -6,10 +6,13 @@
 //   - a "they" straight after "said" on its own doesn't override a name that tells us (it's often a group)
 //   - "they" about someone whose name doesn't tell (sam, alex, unknown names) leaves them ungendered
 //   - words like "non-binary" next to a name leave them ungendered, whatever their name suggests
+//   - a known public figure (data/people.js) is counted from the list when the article doesn't say,
+//     even if the article calls them "they". the article's own words still win.
 
 globalThis.nlp = require('../lib/compromise.js')
 try { require('../data/names.js') } catch (e) { /* no name list built yet */ }
 try { require('../data/names-gfdl.js') } catch (e) { /* optional */ }
+require('../data/people.js')
 for (const f of ['words', 'rules', 'author', 'verify', 'score']) require(`../reader/${f}.js`)
 const SP = globalThis.SP
 
@@ -46,7 +49,19 @@ const cases = [
   ['the same words further away than the name: the name still decides',
    'Tom Hughes said the figures were grim. ' + 'The plan will now go to a public consultation. '.repeat(8) + 'A non-binary student also spoke at the meeting.',
    (v) => v.people[0].gender === 'man'],
+  // known public figures (data/people.js). two made-up entries, added just for these checks.
+  ['a known public figure called "they" by the article: still counted from the list',
+   'Robin Vale, the pop star, said they would tour next year.',
+   (v) => v.people.length === 1 && v.people[0].gender === 'woman' && v.people[0].how === 'known'],
+  ['a known public figure the list says is non-binary: not gendered, even with a name that tells',
+   'Tom Ashdown, the singer, said the album was finished.',
+   (v) => v.people.length === 1 && v.people[0].gender === 'unknown' && v.people[0].how === 'known'],
+  ['a known public figure the article calls "he": the article wins',
+   'Robin Vale said the tour was off. He said he was tired.',
+   (v) => v.people.length === 1 && v.people[0].gender === 'man' && v.people[0].how === 'text'],
 ]
+globalThis.SP_PEOPLE['robin vale'] = { gender: 'woman', source: 'test' }
+globalThis.SP_PEOPLE['tom ashdown'] = { gender: 'nonbinary', source: 'test' }
 
 let failed = 0
 for (const [label, text, ok] of cases) {

@@ -12,6 +12,7 @@ const path = require('path')
 globalThis.nlp = require('../lib/compromise.js')
 try { require('../data/names.js') } catch (e) { /* no name list built yet, that's fine */ }
 try { require('../data/names-gfdl.js') } catch (e) { /* optional second list */ }
+require('../data/people.js')
 require('../reader/words.js')
 require('../reader/rules.js')
 require('../reader/author.js')
@@ -52,7 +53,7 @@ for (const file of files) {
   console.log('\n== ' + file)
   console.log(`   rung ${s.rung}/5: ${s.label}${s.scored ? (s.pass ? '  PASS' : '  fail') : '  (solo source, not scored)'}`)
   for (const p of verified.people) {
-    const style = { text: 'solid ', name: 'dotted', none: 'dashed' }[p.how]
+    const style = { text: 'solid ', known: 'known ', name: 'dotted', none: 'dashed' }[p.how]
     console.log(`   ${style}  ${p.name.padEnd(18)} ${p.gender.padEnd(8)} ${p.speaks ? 'speaks' : 'silent'}  ${p.words ? p.words + ' quoted words' : ''}`)
     if (p.evidence.length) console.log('            evidence: ' + p.evidence.map(q).join(' '))
     if (p.speech.length) console.log('            speech:   ' + p.speech.map(q).join(' '))
@@ -60,7 +61,7 @@ for (const file of files) {
     if (p.looks.length) console.log('            looks: ' + p.looks.map(q).join(' '))
   }
   for (const a of verified.authors) {
-    const style = { text: 'solid ', name: 'dotted', none: 'dashed' }[a.how]
+    const style = { text: 'solid ', known: 'known ', name: 'dotted', none: 'dashed' }[a.how]
     console.log(`   ${style}  ${a.name.padEnd(18)} ${a.gender.padEnd(8)} AUTHOR (${a.confidence}: ${a.signals.join('+') || 'none'})${a.evidence.length ? '  evidence: ' + a.evidence.map(q).join(' ') : ''}`)
   }
   if (verified.dropped.length) console.log('   dropped: ' + verified.dropped.map((d) => `${d.name}: ${d.why}`).join('; '))
