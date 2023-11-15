@@ -132,6 +132,7 @@ SP.readWithRules = function (text, nlp) {
   //   a speech verb after     "Amira Haddad said", "Amira Haddad, who chairs..., said"
   //   an aside after a role   "The chancellor, Helen Marsh, said"
   //   a known first name      "Priya Shah"
+  //   a speech verb before    "said Anshel Pfeffer"
   const CAP = /^[A-ZÀ-Ö][a-zà-öø-ÿ'’\-]+$/
   for (let k = 0; k < tokens.length - 1; k++) {
     // collect a run of capitalised words separated only by spaces
@@ -154,7 +155,9 @@ SP.readWithRules = function (text, nlp) {
     const speaks = new RegExp('^\\s*(,[^.;:!?“”"]{1,120},)?\\s*(\\w+ly\\s+)?(' + SP.words.reported.join('|') + ')\\b').test(after)
     const aside = before && /,\s*$/.test(text.slice(before.end, group[0].start)) && /^\s*,/.test(after) && /^[a-z]/.test(before.raw)
     const knownFirst = SP.guessFromName(group[0].raw, nlp) || nlp(group[0].raw).has('#FirstName')
-    if (titled || speaks || aside || knownFirst) addPerson(group)
+    // a speech verb straight before: '"...," said Anshel Pfeffer'
+    const saidBy = before && SP.words.reported.includes(before.w) && /^\s+$/.test(text.slice(before.end, group[0].start))
+    if (titled || speaks || aside || knownFirst || saidBy) addPerson(group)
   }
 
   function addPerson(words) {
@@ -281,7 +284,9 @@ SP.readWithRules = function (text, nlp) {
   function resolvePronoun(pos, gender) {
     const s = sentenceIndex(sentences, pos)
     const lo = sentences[Math.max(0, s - 2)].start
-    const candidates = mentions.filter((m) => m.end <= pos && m.start >= lo).reverse()
+    // names inside someone's quote don't count: in '"...replace Benjamin Netanyahu," he
+    // told me', "he" is the speaker, not the man he's talking about.
+    const candidates = mentions.filter((m) => m.end <= pos && m.start >= lo && !inQuote(m.start)).reverse()
     for (const m of candidates) {
       const h = hint(m.person)
       if (h && h !== gender) continue
@@ -335,22 +340,34 @@ SP.readWithRules = function (text, nlp) {
   const subjectPronoun = (t) => ['she', 'he'].includes(t.w)
 
   // who is the subject sitting right before/after this verb token?
-  function personBefore(vi) {
+  // little words that can sit between a name and its verb: "Eisenkot has said", "she had also told"
+  const AUX = new Set(['has', 'have', 'had', 'also', 'later', 'then', 'previously', 'since', 'once', 'repeatedly', 'already', 'recently'])
+  const AUX_GAP = '((has|have|had|also|later|then|previously|since|once|repeatedly|already|recently)\\s+){0,3}(\\w+ly\\s+)?'
+  const NEXT_TO = new RegExp('^\\s*,?\\s*' + AUX_GAP + '$')                       // "Reeves said", "Reeves has said"
+  const ASIDE = new RegExp('^\\s*,[^.;:!?“”"]{1,120},\\s*' + AUX_GAP + '$')         // "Dr Priya Shah, an economist at UCL, warned"
+
+  // prefer: when this verb follows a quote and the subject is "she" or "he", the person
+  // who spoke last usually said it, if the pronoun fits them.
+  function personBefore(vi, prefer) {
     // "Reeves said", "Dr Priya Shah, an economist at UCL, warned", "she said", "she quickly said"
     let j = vi - 1
     if (j >= 0 && /ly$/.test(tokens[j].w)) j-- // "she quickly said"
+    for (let n = 0; n < 3 && j >= 0 && AUX.has(tokens[j].w); n++) j-- // "she has said", "he had also told"
     if (j < 0) return null
-    if (subjectPronoun(tokens[j]) && /^\s*$/.test(text.slice(tokens[j].end, tokens[j + 1].start))) {
-      return { person: resolvePronoun(tokens[j].start, SP.genderOfWord(tokens[j].w, 'pronouns')), at: tokens[j] }
+    if (subjectPronoun(tokens[j]) && /^[\s\w]*$/.test(text.slice(tokens[j].end, tokens[vi].start))) {
+      const g = SP.genderOfWord(tokens[j].w, 'pronouns')
+      if (prefer) { const h = hint(prefer); if (!h || h === g) return { person: prefer, at: tokens[j] } }
+      return { person: resolvePronoun(tokens[j].start, g), at: tokens[j] }
     }
     const verbStart = tokens[vi].start
-    const m = mentions.filter((x) => x.end <= verbStart && x.end >= verbStart - 140).pop()
-    if (!m) return null
-    const gap = text.slice(m.end, verbStart)
-    // "Reeves said" / "Reeves quickly said" / "Dunn's agent, Mark Felton, said"
-    if (/^\s*,?\s*(\w+ly\s+)?$/.test(gap)) return { person: m.person, at: m }
-    // "Dr Priya Shah, an economist at UCL, warned"
-    if (/^\s*,[^.;:!?“”"]{1,120},\s*(\w+ly\s+)?$/.test(gap)) return { person: m.person, at: m }
+    const near = mentions.filter((x) => x.end <= verbStart && x.end >= verbStart - 160).reverse()
+    if (!near.length) return null
+    // "Reeves said" / "Reeves has said" / "Dunn's agent, Mark Felton, said"
+    if (NEXT_TO.test(text.slice(near[0].end, verbStart))) return { person: near[0].person, at: near[0] }
+    // "Dr Priya Shah, an economist at UCL, warned". the aside can name someone else
+    // ("Jenny Reich, who supports one of Netanyahu's allies, told me"), so look past
+    // nearer names to the one the aside hangs off.
+    for (const m of near) if (ASIDE.test(text.slice(m.end, verbStart))) return { person: m.person, at: m }
     // anything else in between ("Reeves's spokesman said") means it wasn't them
     return null
   }
@@ -379,11 +396,16 @@ SP.readWithRules = function (text, nlp) {
   for (const q of quotes) {
     let speaker = null
     // after: ...," she told the BBC. / ..." said Patel. / ...," Reeves added.
+    // the verb can come after a name and an aside, so look up to the end of the sentence:
+    // ...," Jenny Reich, who supports one of Netanyahu's allies, told me.
     const ai = tokenAfter(tokens, q.end)
-    for (let k = ai; k < Math.min(ai + 5, tokens.length); k++) {
+    // the last speaker counts for "he said" only if they spoke in this paragraph or the one before
+    const recent = lastSpeaker && (text.slice(lastQuoteEnd, q.start).match(/\n\s*\n/g) || []).length <= 1 ? lastSpeaker : null
+    for (let k = ai; k < Math.min(ai + 20, tokens.length); k++) {
+      if (text.slice(q.end, tokens[k].start).includes('\n')) break // a new paragraph is someone else's
       if (/[.;!?“”"]/.test(text.slice(q.end, tokens[k].start).replace(/^[\s,.!?]*[”"]?/, ''))) break
       if (!SPEECH.has(tokens[k].w)) continue
-      speaker = giveSpeech(personBefore(k), tokens[k], 'quote') || giveSpeech(personAfter(k), tokens[k], 'quote')
+      speaker = giveSpeech(personBefore(k, recent), tokens[k], 'quote') || giveSpeech(personAfter(k), tokens[k], 'quote')
       break
     }
     // before: Patel said: "..." / Jane Doe told reporters: "..."

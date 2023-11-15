@@ -62,7 +62,7 @@ SP.words = {
 
   // extra verbs that only count when they sit next to a quote:
   // '"no," she laughed' is speech. 'she laughed' on its own isn't.
-  quoteOnly: ['say', 'continued', 'continues', 'joked', 'jokes', 'laughed', 'shouted', 'whispered', 'sighed', 'remarked', 'answered', 'described', 'describes', 'telling', 'saying', 'adding', 'explaining', 'warning', 'arguing', 'insisting'],
+  quoteOnly: ['say', 'continued', 'continues', 'joked', 'jokes', 'laughed', 'shouted', 'whispered', 'sighed', 'remarked', 'answered', 'described', 'describes', 'telling', 'saying', 'adding', 'explaining', 'warning', 'arguing', 'insisting', 'calling'],
 
   // little words that can't be someone's first name in a sentence.
   // used to stop "The Minister" or "Downing Street" being read as people.

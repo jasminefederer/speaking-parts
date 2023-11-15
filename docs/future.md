@@ -27,3 +27,5 @@ things that came up and were left out on purpose, with why. not a to-do list.
 
 - **a setting for how the corner box starts** (small, full or hidden), and a "put it back in the corner" button.
 - **the side panel** instead of a tab for full results. sleeker, but it squeezes the article narrower.
+
+- **who the journalist went to.** "told the bbc" or "told me" means the reporter chose that person and asked them. a quoted post or a line from a speech was just found. counting the two apart would show whose knowledge journalists actively seek out, which is close to the heart of the vision. left for later: first the reader has to catch every voice reliably, and the split needs its own careful word list ("told me", "told the bbc", "in an interview with", "speaking to").

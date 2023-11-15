@@ -219,3 +219,14 @@ the hover notes are now written as sentences with capitals ("She's quoted for 3 
 
 **2026-12-10. the author's hover note is only about their gender, and the notes are wider.**
 over an author's name the note ended with "wrote this article. authors aren't counted as speakers." the first half had no subject and the second half was about the tally, not about the name being hovered. the "author" label on the box already says who they are, so the author's note is now just how their gender was decided. the name-guess sentence is shorter too: "The article doesn't say, so this is a guess from the first name. In the name lists, at least 95% of the people called Lucy are women." hover notes can be up to 300px wide (was 240px), so they break into fewer, longer lines.
+
+**2026-12-10. more of the ways news gives people a voice count as speaking.**
+tested on a bbc politics article (israel's new prime minister) full of people asked to comment. the rules reader missed most of them. what changed in reader/rules.js:
+- after a closing quote, the verb can be up to the end of the sentence, past a name and an aside: `..." Jenny Reich, who supports one of Netanyahu's allies, told me.` it stops at a new paragraph, so the next paragraph's "said" isn't taken for this quote.
+- an aside can name someone else. the reader now looks past nearer names to the one the aside belongs to, instead of giving up because "Netanyahu's" was closest to "told".
+- little words between a name and its verb are fine: "Eisenkot has said", "he had also told".
+- '"...," he told me' goes to the person who spoke last, if "he" fits them and they spoke in this paragraph or the one before. before, it went to whoever was named last, which was usually someone named inside the quote.
+- names inside someone's quote never catch a "she" or "he" from outside it.
+- "said Anshel Pfeffer" is enough to know Anshel Pfeffer is a person, even when the first name isn't on any list.
+- "calling" counts next to a quote: 'Netanyahu, in his outgoing address, calling the coalition "a government of fraud and lies"'.
+on the pasted text it went from "one woman with a speaking part" (jenny reich silent, eisenkot silent, pfeffer missing, shapira's words given to netanyahu) to "two women with speaking parts": jenny reich and suzie navot, against four men, with nevo cohen and anshel pfeffer found but not gendered (neither first name is on the lists). the article isn't on file (it's the bbc's), so `tests/articles/09-commentators.txt` is a made-up article with the same patterns; it went from "women named, but no speaking parts" to passing. the other test articles read exactly as before.
