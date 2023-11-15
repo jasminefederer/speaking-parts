@@ -97,7 +97,7 @@ var CSS = `
 
 /* hover notes, drawn like the rest of it: a black readout joined to the thing
    you're pointing at by a dotted line in that thing's colour */
-.gloss { position: fixed; z-index: 2; pointer-events: none; width: max-content; max-width: 240px; white-space: pre-line; text-align: left;
+.gloss { position: fixed; z-index: 2; pointer-events: none; width: max-content; max-width: 300px; white-space: pre-line; text-align: left;
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: var(--fg); background: var(--bg);
   border: 1px solid var(--edge2); box-shadow: 0 6px 18px var(--shade); padding: 6px 8px; }
 .gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
@@ -107,7 +107,7 @@ var CSS = `
 .layer.large .chip { font-size: 12px; padding: 8px 11px; max-width: 336px; }
 .layer.large .chip.small { padding: 6px 10px; gap: 12px; }
 .layer.large .chip .sq { width: 10px; height: 10px; }
-.layer.large .gloss { font-size: 12px; padding: 7px 10px; max-width: 290px; }
+.layer.large .gloss { font-size: 12px; padding: 7px 10px; max-width: 360px; }
 .layer.large .tag { font-size: 11px; padding: 2px 5px; }
 .layer.large .scan span { font-size: 11px; }
 
@@ -230,16 +230,15 @@ function whyNote(p, isAuthor) {
   const lines = []
   const they = (p.evidence || []).some((e) => e.kind === 'they')
   const g = p.gender // 'woman', 'man' or 'unknown'
-  const pn = g === 'woman' ? { is: "She's", isnt: "She isn't", wrote: 'She', obj: 'her', poss: 'her' }
-    : g === 'man' ? { is: "He's", isnt: "He isn't", wrote: 'He', obj: 'him', poss: 'his' }
-    : { is: "They're", isnt: "They aren't", wrote: 'They', obj: 'them', poss: 'their' }
-  const wrote = g === 'unknown' ? 'They wrote' : pn.wrote + ' wrote'
+  const pn = g === 'woman' ? { is: "She's", isnt: "She isn't", obj: 'her', poss: 'her' }
+    : g === 'man' ? { is: "He's", isnt: "He isn't", obj: 'him', poss: 'his' }
+    : { is: "They're", isnt: "They aren't", obj: 'them', poss: 'their' }
   if (p.how === 'text') {
     const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3).map((w) => `"${w}"`)
     const joined = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]
     lines.push(words.length ? `${pn.is} counted as a ${g} because the article uses ${joined}.` : `${pn.is} counted as a ${g} because of how the article describes ${pn.obj}.`)
   } else if (p.how === 'name') {
-    lines.push(`The article doesn't say, so ${pn.poss} gender is guessed from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
+    lines.push(`The article doesn't say, so this is a guess from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
     if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
   } else if (they) {
     const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
@@ -247,9 +246,9 @@ function whyNote(p, isAuthor) {
   } else {
     lines.push(`We can't tell this person's gender. The article doesn't say and the first name doesn't help.`)
   }
-  if (isAuthor) {
-    lines.push(`${wrote} this article. Authors aren't counted as speakers.`)
-  } else {
+  // the author's note is just how their gender was decided. the "author" label on the
+  // box already says who they are, and authors aren't counted as speakers.
+  if (!isAuthor) {
     lines.push(p.speaks ? (p.words ? `${pn.is} quoted for ${p.words} words.` : `${pn.is} quoted in the article.`) : `${pn.isnt} quoted anywhere in the article.`)
     for (const f of p.through || []) lines.push(`The article introduces ${pn.obj} through someone else, as "${f.word.toLowerCase()}".`)
     if ((p.looks || []).length) lines.push(`The article mentions ${pn.poss} looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
