@@ -223,31 +223,33 @@ function marksFor(verified) {
   return marks
 }
 
-// what you see when you hover a name's label: what decided their gender,
-// then whether they got to speak, then how they were introduced.
+// what you see when you hover a name's label: how their gender was decided,
+// then whether they were quoted, then how they were introduced.
+// plain full sentences, the way you'd say it out loud.
 function whyNote(p, isAuthor) {
   const lines = []
   const they = (p.evidence || []).some((e) => e.kind === 'they')
+  const g = p.gender // 'woman', 'man' or 'unknown'
+  const her = g === 'woman' ? 'her' : g === 'man' ? 'his' : 'their'
   if (p.how === 'text') {
-    const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3)
-    lines.push(words.length ? `the article says so: ${words.map((w) => `"${w}"`).join(', ')}.` : 'the article says so.')
+    const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3).map((w) => `"${w}"`)
+    const joined = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]
+    lines.push(words.length ? `counted as a ${g} because the article uses ${joined}.` : `counted as a ${g} because of how the article describes ${g === 'woman' ? 'her' : 'him'}.`)
   } else if (p.how === 'name') {
-    const girls = p.gender === 'woman' ? 'girls' : 'boys'
-    lines.push(`guessed from the first name. the article never says.`)
-    lines.push(`the name lists say this name goes to ${girls} at least 95% of the time. a guess, not a fact.`)
-    if (p.theyIgnored) lines.push(`also followed by "they". that could mean a group, so the name decided.`)
+    lines.push(`the article doesn't say, so ${her} gender is guessed from the first name. in the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
+    if (p.theyIgnored) lines.push(`the article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
   } else if (they) {
     const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
-    lines.push(said ? `the article says "${said}", so they're not sorted into women or men.` : `the article uses "they" and the name doesn't tell, so they're not sorted into women or men.`)
+    lines.push(said ? `the article says "${said}", so they're counted as a person without a gender.` : `the article uses "they" for this person and the name doesn't say, so they're counted as a person without a gender.`)
   } else {
-    lines.push(`not gendered: the article doesn't say, and the first name doesn't tell.`)
+    lines.push(`we can't tell this person's gender. the article doesn't say and the first name doesn't help.`)
   }
   if (isAuthor) {
-    lines.push('wrote the article. not a speaking part.')
+    lines.push('wrote this article. authors aren\'t counted as speakers.')
   } else {
-    lines.push(p.speaks ? (p.words ? `speaks: ${p.words} quoted words.` : 'speaks.') : 'named, but never quoted.')
-    for (const f of p.through || []) lines.push(`introduced as "${f.word.toLowerCase()}".`)
-    if ((p.looks || []).length) lines.push(`described by looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
+    lines.push(p.speaks ? (p.words ? `quoted for ${p.words} words.` : 'speaks in the article.') : `this person isn't quoted anywhere in the article.`)
+    for (const f of p.through || []) lines.push(`introduced through someone else, as "${f.word.toLowerCase()}".`)
+    if ((p.looks || []).length) lines.push(`described by their looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
   }
   return lines.join('\n')
 }
@@ -512,11 +514,14 @@ function act(name) {
 
 // the hover note on the count line: how the genders in this article were decided
 function sureNote(how) {
-  const total = how.text + how.name + how.none
-  if (!total) return ''
-  const s = (n, w) => `${n} ${w}`
-  return `how sure: ${s(how.text, 'gendered by the article\'s own words')}, ${s(how.name, 'guessed from first names')}, ${s(how.none, 'not gendered')}.\n` +
-    `gender isn't binary and neither is this machine's confidence.`
+  const n = (x) => (x === 1 ? '1 person' : `${x} people`)
+  const parts = []
+  if (how.text) parts.push(`known from the article's own words for ${n(how.text)}`)
+  if (how.name) parts.push(`guessed from a first name for ${n(how.name)}`)
+  if (how.none) parts.push(`unknown for ${n(how.none)}`)
+  if (!parts.length) return ''
+  const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]
+  return `gender is ${list}.`
 }
 
 // "3 women, 6 men, 1 not gendered"
@@ -541,13 +546,20 @@ function renderBox() {
     a.title = title
     return a
   }
+  // "2 women speak", "1 man speaks", "3 people with no gender speak"
+  const speakNote = (n, cls) => {
+    const verb = n === 1 ? 'speaks' : 'speak'
+    if (cls === 'woman') return `${n} ${n === 1 ? 'woman' : 'women'} ${verb}`
+    if (cls === 'man') return `${n} ${n === 1 ? 'man' : 'men'} ${verb}`
+    return `${n} ${n === 1 ? 'person' : 'people'} with no gender ${verb}`
+  }
   // a coloured square and a number, with a note on hover
   const count = (n, cls, label) => {
     const s = make('span', 'count')
     const k = make('span', 'sq')
     k.style.setProperty('--c', `var(--${cls})`)
     s.append(k, String(n))
-    gloss(s, `${label} speaking: ${n}`, `var(--${cls})`)
+    gloss(s, speakNote(n, cls), `var(--${cls})`)
     return s
   }
 

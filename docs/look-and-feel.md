@@ -37,7 +37,7 @@ the verdict verb is in caps ("FAILS the speaking parts test") so a fail reads as
 
 ## tone
 
-quiet, precise, a bit cheeky. "nothing read yet. go on, read something." "gender isn't binary and neither is this machine's confidence."
+quiet, precise, a bit cheeky. "nothing read yet. go on, read something." the hover notes say things the way you'd say them out loud: "the article doesn't say, so her gender is guessed from the first name."
 
 ## no
 

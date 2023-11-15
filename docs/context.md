@@ -37,7 +37,7 @@ many people have proposed variations: named characters, at least 60 seconds of c
 - **one article tells you little.** the test only means something in bulk, which is why the running total is the point and single articles are allowed to be what they are.
 - **a pass/fail is blunt.** that's why there's a ladder, so a failing article still says how far it got.
 - **"talks about a man" has a news version.** in news, the equivalent isn't what women talk about, it's whether they're allowed to speak at all, and how they're introduced.
-- **the test is a starting point, not a verdict.** the popup says "gender isn't binary and neither is this machine's confidence" for a reason.
+- **the test is a starting point, not a verdict.** the about panel says gender isn't binary, and anyone the article or their name doesn't place isn't forced into women or men.
 - **it doesn't measure quality.** a woman being quoted doesn't mean she was quoted well. this tool counts presence and framing, not depth.
 
 ## what the numbers say about film
