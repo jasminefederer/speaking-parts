@@ -58,12 +58,32 @@ body { position: relative; min-height: 380px; }
 .close[hidden] { display: none; }
 .close:hover { color: var(--ink); }
 
-/* forget my reading: a plain link, then a plain warning with yes / cancel */
-.panel .reset { margin-bottom: 2px; }
-/* night / day: both always shown, the one in use is bright */
-.panel a.pick { color: var(--dim); }
-.panel a.pick.on { color: var(--ink); text-decoration: none; cursor: default; }
-#forget-ask[hidden] { display: none; }
-#forget-yes { color: var(--flag); }
+/* little two-way switches (night / day, normal / larger text): the one in use is bright and filled */
+.panel button { margin: 0; box-shadow: none; }
+.controls { display: flex; gap: 12px; margin-bottom: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); }
+.seg button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 26px; padding: 0;
+  background: none; color: var(--dim); border: 0; font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button:hover { color: var(--ink); }
+.seg button.on { color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, transparent); cursor: default; }
+.seg button.a-small { font-size: 10px; }
+.seg button.a-large { font-size: 15px; }
+
+/* buttons: outlined, plain. the one that deletes is orange */
+.btn { background: none; color: var(--ink); border: 1px solid var(--dim); padding: 5px 10px; font: inherit; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.danger { color: var(--flag); border-color: var(--flag); }
+.btn.danger:hover { background: var(--flag); color: var(--bg); }
+.btns { display: flex; gap: 8px; }
+#forget-ask[hidden], #forget[hidden] { display: none; }
 
 #reader:empty { display: none; }
+
+/* larger text: the whole popup scales together (zoom), a little wider so it doesn't get too tall.
+   it grows and shrinks smoothly rather than jumping. */
+html { transition: zoom .3s ease; }
+body { transition: width .3s ease; }
+:root[data-size="large"] { zoom: 1.2; }
+:root[data-size="large"] body { width: 340px; }
+@media (prefers-reduced-motion: reduce) { html, body { transition: none; } }

@@ -54,33 +54,35 @@ async function main() {
     await chrome.storage.local.set({ settings })
   }
 
-  // night / day. with no saved choice it follows the computer.
-  const paintTheme = () => {
-    const day = SP_THEME.isDay(settings.theme)
-    $('theme-day').classList.toggle('on', day)
-    $('theme-night').classList.toggle('on', !day)
+  // night / day, and normal / larger text. with no saved theme it follows the computer.
+  const mark = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on) }
+  const paintPrefs = () => {
+    const day = SP_PREFS.isDay(settings.theme)
+    mark('theme-day', day); mark('theme-night', !day)
+    const large = settings.textSize === 'large'
+    mark('size-large', large); mark('size-normal', !large)
   }
-  const pickTheme = (t) => async (e) => {
-    e.preventDefault()
-    settings.theme = t
-    SP_THEME.apply(t)
-    paintTheme()
+  const pick = (key, value) => async () => {
+    settings[key] = value
+    SP_PREFS.apply(settings)
+    paintPrefs()
     const cur = (await chrome.storage.local.get('settings')).settings || {}
-    await chrome.storage.local.set({ settings: { ...cur, theme: t } })
+    await chrome.storage.local.set({ settings: { ...cur, [key]: value } })
   }
-  $('theme-night').onclick = pickTheme('night')
-  $('theme-day').onclick = pickTheme('day')
-  paintTheme()
+  $('theme-night').onclick = pick('theme', 'night')
+  $('theme-day').onclick = pick('theme', 'day')
+  $('size-normal').onclick = pick('textSize', 'normal')
+  $('size-large').onclick = pick('textSize', 'large')
+  paintPrefs()
 
   // which reader this computer can run
   showAiStatus()
 
-  // forget my reading: asks first, in the panel, with yes / cancel
+  // forget my reading: a button that asks first, in the panel, with yes / cancel
   const ask = (open) => { $('forget-ask').hidden = !open; $('forget').hidden = open }
-  $('forget').onclick = (e) => { e.preventDefault(); ask(true) }
-  $('forget-no').onclick = (e) => { e.preventDefault(); ask(false) }
-  $('forget-yes').onclick = async (e) => {
-    e.preventDefault()
+  $('forget').onclick = () => ask(true)
+  $('forget-no').onclick = () => ask(false)
+  $('forget-yes').onclick = async () => {
     await chrome.storage.local.remove('ledger')
     renderTotal([])
     ask(false)

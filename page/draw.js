@@ -65,7 +65,8 @@ const CSS = `
 /* the corner box. its position lives on the element that holds it (see ensureBox) */
 .chip { position: relative; max-width: 280px; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none;
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: var(--fg); background: var(--bg);
-  border: 1px solid var(--edge); padding: 7px 9px; opacity: .94; transition: opacity .4s; }
+  border: 1px solid var(--edge); padding: 7px 9px; opacity: .94;
+  transition: opacity .4s, font-size .3s ease, padding .3s ease, max-width .3s ease; }
 .chip:active { cursor: grabbing; }
 /* the full box: its text can be selected. you drag it by the verdict line instead. */
 .chip.full { user-select: text; -webkit-user-select: text; cursor: default; }
@@ -92,7 +93,7 @@ const CSS = `
 .chip.small { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 5px 8px; }
 .chip.small b { display: inline; }
 .chip .count { display: inline-flex; align-items: center; gap: 4px; }
-.chip .sq { display: inline-block; width: 8px; height: 8px; background: var(--c); }
+.chip .sq { display: inline-block; width: 8px; height: 8px; background: var(--c); transition: width .3s, height .3s; }
 
 /* hover notes, drawn like the rest of it: a black readout joined to the thing
    you're pointing at by a dotted line in that thing's colour */
@@ -102,7 +103,16 @@ const CSS = `
 .gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
 .gloss.up::before { top: auto; bottom: -11px; }
 
+/* larger text (preferences): the box, the hover notes and the name labels all grow. the box eases to its new size. */
+.layer.large .chip { font-size: 12px; padding: 8px 11px; max-width: 336px; }
+.layer.large .chip.small { padding: 6px 10px; gap: 12px; }
+.layer.large .chip .sq { width: 10px; height: 10px; }
+.layer.large .gloss { font-size: 12px; padding: 7px 10px; max-width: 290px; }
+.layer.large .tag { font-size: 11px; padding: 2px 5px; }
+.layer.large .scan span { font-size: 11px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .chip, .chip .sq { transition: none; }
   .box.on, .box.on .tag { animation: none; }
   .scan { display: none; }
 }
@@ -110,15 +120,20 @@ const CSS = `
 
 let host = null, layer = null, state = null
 
-// night or day. with no saved choice it follows the browser's light/dark setting.
-let theme = null
+// look preferences: night or day (with no saved choice it follows the browser's light/dark
+// setting), and normal or larger text.
+let theme = null, large = false
 const isDay = () => (theme ? theme === 'day' : matchMedia('(prefers-color-scheme: light)').matches)
 function paintTheme() {
-  if (layer) layer.classList.toggle('day', isDay())
-  if (box) box.classList.toggle('day', isDay())
+  for (const el of [layer, box]) {
+    if (!el) continue
+    el.classList.toggle('day', isDay())
+    el.classList.toggle('large', large)
+  }
 }
-chrome.storage.local.get('settings').then(({ settings = {} }) => { theme = settings.theme || null; paintTheme() })
-if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c) => { if (c.settings) { theme = (c.settings.newValue || {}).theme || null; paintTheme() } })
+function loadPrefs(settings = {}) { theme = settings.theme || null; large = settings.textSize === 'large'; paintTheme() }
+chrome.storage.local.get('settings').then(({ settings }) => loadPrefs(settings))
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c) => { if (c.settings) loadPrefs(c.settings.newValue) })
 
 function ensureLayer() {
   if (host && host.isConnected) return
