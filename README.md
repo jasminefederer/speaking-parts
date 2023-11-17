@@ -1,6 +1,6 @@
 # speaking parts
 
-a bechdel test for the news.
+a bechdel-inspired test for the news: who gets quoted, who is only spoken about, and how they're introduced.
 
 who gets quoted decides whose knowledge counts. in the news, women are about a quarter of the people seen or heard ([gmmp, 2025](https://whomakesthenews.org/)). when they do appear, they're often introduced as someone's wife or mother, or by how they look. nobody counts this in their own reading, so speaking parts does.
 
