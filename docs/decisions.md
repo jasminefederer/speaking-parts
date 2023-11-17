@@ -267,3 +267,6 @@ the labels in the popup's tally (quoted, quoted words, got to speak, framed) had
 
 **2026-12-10. preferences and about have a way back.**
 the only way out was a small dim × in the corner, which didn't read as "go back". it's gone. each panel's heading is now the way back: "← preferences" and "← about", a link in the same place as the title of the panel, with a "back to the tally" hover note. Escape does the same.
+
+**2026-12-10. the popup is always as tall as what's showing.**
+the main view had a fixed minimum height (380px), so it had empty space under the tally, and preferences and about were laid over it, so about (619px) went past chrome's 600px popup limit and scrolled. now preferences and about replace the main view instead of covering it (the name stays at the top, and the "← preferences" / "← about" link sits where the tagline was), with no minimum height, so chrome sizes the popup to exactly what's there. the popup is 20px wider (320px) and the larger-text layout wider again (400px), which brings about under the limit with room to spare. measured: main 349px, preferences 459px, about 571px; with larger text 419, 514 and 560px.

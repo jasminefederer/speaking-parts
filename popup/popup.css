@@ -7,7 +7,7 @@
 :root[data-theme="day"] { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; }
 * { box-sizing: border-box; }
 body {
-  margin: 0; width: 300px; padding: 14px 16px 12px;
+  margin: 0; width: 320px; padding: 14px 16px 12px;
   background: var(--bg); color: var(--ink);
   font: 11px/1.55 "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
@@ -45,11 +45,11 @@ a:hover { color: var(--ink); }
 ::selection { background: #ff2e93; color: #fff; }
 
 
-/* settings and about: cover the whole popup, scroll if they have to */
-body { position: relative; min-height: 380px; }
-/* it starts under the title and grows with its text (the popup gets taller), so nothing scrolls out of sight */
-.panel { position: absolute; left: 0; right: 0; top: 40px; min-height: calc(100% - 40px); background: var(--bg);
-  padding: 14px 16px 12px; font-size: 10px; line-height: 1.55; color: var(--dim); }
+/* preferences and about take the main view's place, so the popup is always exactly as tall
+   as what's showing: no empty space under the tally, no scrolling in about */
+body { position: relative; }
+#home[hidden] { display: none; }
+.panel { font-size: 10px; line-height: 1.5; color: var(--dim); }
 .panel[hidden] { display: none; }
 .panel .head { color: var(--ink); letter-spacing: .04em; font-size: 11px; margin-bottom: 10px; }
 .panel a { color: var(--woman); }
@@ -88,7 +88,7 @@ body { position: relative; min-height: 380px; }
 html { transition: zoom .3s ease; }
 body { transition: width .3s ease; }
 :root[data-size="large"] { zoom: 1.2; }
-:root[data-size="large"] body { width: 340px; }
+:root[data-size="large"] body { width: 400px; }
 @media (prefers-reduced-motion: reduce) { html, body { transition: none; } }
 
 /* the running tally: a line, then a small table, women and men side by side */

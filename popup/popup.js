@@ -39,8 +39,8 @@ async function main() {
   }
 
   // preferences and about are panels over the popup, opened from the links under the total
-  const close = () => { $('settings').hidden = true; $('about').hidden = true; hideGloss() }
-  const open = (name) => (e) => { e.preventDefault(); $(name).hidden = false }
+  const close = () => { $('settings').hidden = true; $('about').hidden = true; $('home').hidden = false; hideGloss() }
+  const open = (name) => (e) => { e.preventDefault(); hideGloss(); $('home').hidden = true; $(name).hidden = false }
   $('settings-link').onclick = open('settings')
   $('about-link').onclick = open('about')
   // "← preferences" / "← about" at the top of each panel goes back to the tally. so does Escape.

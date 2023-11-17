@@ -7,6 +7,9 @@
 </head>
 <body>
   <p class="name">speaking parts</p>
+  <!-- the main view. preferences and about replace it (the name stays), so the popup
+       is always exactly as tall as what's showing -->
+  <div id="home">
   <p class="tagline">who gets quoted in the news you read</p>
 
   <button id="scan">scan this page</button>
@@ -18,8 +21,9 @@
     <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
     <p class="dim"><a href="#" id="settings-link">preferences</a> · <a href="#" id="about-link">about</a></p>
   </footer>
+  </div>
 
-  <!-- preferences and about: panels that cover the popup, so the main view stays quiet -->
+  <!-- preferences and about: each takes the main view's place while it's open -->
   <div id="settings" class="panel" hidden>
     <p class="head"><a href="#" class="back" data-gloss="back to the tally">← preferences</a></p>
     <p class="sub first">appearance</p>
