@@ -2,7 +2,7 @@
 
 a bechdel-inspired test for the news: who gets quoted, who is only spoken about, and how they're introduced.
 
-who gets quoted decides whose knowledge counts. in the news, women are about a quarter of the people seen or heard ([gmmp, 2025](https://whomakesthenews.org/)). when they do appear, they're often introduced as someone's wife or mother, or by how they look. nobody counts this in their own reading, so speaking parts does.
+when the news chooses who to quote, it decides whose knowledge counts. women are about a quarter of the people seen or heard in the news ([gmmp, 2025](https://whomakesthenews.org/)), and when they do appear, they're often introduced as someone's wife or mother, or by how they look. nobody counts this in their own reading, so speaking parts does.
 
 it's a chrome extension that reads the article you're on and asks: do two named women get to speak, as themselves, and not as someone's wife or by their looks? then it keeps a running total across everything you read. one article doesn't tell you much. a few hundred do.
 
@@ -28,7 +28,7 @@ so an article lands on one of five rungs:
 
 fewer than two people quoted and it isn't tested.
 
-passing is a low bar, like it was for films. an article quoting 2 women and 7 men passes, and a short one quoting 1 woman and 1 man fails. so under every result the corner box also gives the share: "women: 2 of the 9 people quoted, and 14% of the quoted words."
+passing is a low bar, like it was for films. an article quoting 2 women and 7 men passes, and a short one quoting 1 woman and 1 man fails. so under every result the corner box also gives the balance: "quoted: 2 women, 7 men" and "quoted words: women 14%, men 86%"
 
 separately, when women are a clearly smaller share of the people quoted than of the people named, it says so: "named isn't the same as heard."
 
@@ -38,7 +38,7 @@ across everything you've read, the full results page reduces it to three finding
 
 press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender (in day mode, yellow becomes a deeper aquamarine, since yellow vanishes on white). solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
 
-a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally in plain sentences, with a link to the full results. preferences has a night / day switch (a moon and a sun), which follows your computer until you pick one, and a larger text option that grows every box with it.
+a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally as a small table, women and men side by side (who's quoted, their share of the quoted words, how many of those named got to speak, how many were framed), with a link to the full results. preferences has a night / day switch (a moon and a sun), which follows your computer until you pick one, and a larger text option that grows every box with it.
 
 ## your data
 

@@ -35,6 +35,8 @@ section { border-top: 1px solid var(--rule); padding-top: 18px; margin-bottom: 3
 .key i { display: inline-block; width: 8px; height: 8px; background: var(--c); margin-right: 6px; vertical-align: 0; }
 
 .foot { color: var(--dim); font-size: 11px; border-top: 1px solid var(--rule); padding-top: 18px; }
+/* the small label over each pair of bars, same words as the popup */
+.pair { color: var(--dim); font-size: 11px; margin: 16px 0 0; }
 
 /* larger text (preferences): everything scales together, smoothly */
 html { transition: zoom .3s ease; }

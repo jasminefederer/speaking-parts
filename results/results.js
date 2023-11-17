@@ -24,12 +24,13 @@ async function main() {
 
   // the headline
   const head = el('p', 'headline')
-  head.append(`${s(f.articles, 'article')} read. `)
-  if (f.tested) head.append(el('b', '', `${f.passed} of ${f.tested} passed the speaking parts test.`))
+  head.append(`${s(f.articles, 'article')} read · `)
+  head.append(f.tested ? el('b', '', `${f.passed} of ${f.tested} tested passed the speaking parts test`) : 'none tested yet')
   out.append(head)
 
-  // seen: one split bar
-  const seen = section('seen', `women are ${f.seen.woman}% of the people named in what you've read.`)
+  // the same words as the popup: quoted, quoted words, got to speak, framed.
+  // seen: one split bar of everyone named
+  const seen = section('seen', `women: ${f.seen.woman}% of the people named`)
   const split = el('div', 'split')
   for (const g of ['woman', 'man', 'unknown']) {
     const part = el('span')
@@ -47,18 +48,23 @@ async function main() {
   }
   seen.append(split, key)
 
-  // heard
-  const heard = section('heard', `of the women named, ${f.heard.woman}% got to speak. of the men, ${f.heard.man}%.`)
-  heard.append(row('women', f.heard.woman, 'woman'), row('men', f.heard.man, 'man'))
+  // heard: who's quoted, whose words, and of the people named, who got to speak
+  const heard = section('heard', `women: ${f.quoted.woman}% of the people quoted, ${f.words.woman}% of the quoted words`)
+  heard.append(...pair('quoted', f.quoted), ...pair('quoted words', f.words), ...pair('got to speak', f.heard, 'of the people named'))
 
   // framed
-  const framed = section('framed', `${f.framed.woman}% of the women who appeared were introduced through someone else or by their looks. for men, ${f.framed.man}%.`)
-  framed.append(row('women', f.framed.woman, 'woman'), row('men', f.framed.man, 'man'))
+  const framed = section('framed', 'introduced through someone else or by their looks')
+  framed.append(...pair('framed', f.framed, 'of the people named'))
 
   out.append(seen, heard, framed)
 
   // the small print
-  out.append(el('p', 'foot', `based on ${s(f.articles, 'article')}. ${f.guessed}% of genders were guessed from first names. the more you read, the clearer the pattern.`))
+  out.append(el('p', 'foot', `based on ${s(f.articles, 'article')} · ${f.guessed}% of genders guessed from first names · the more you read, the clearer the pattern`))
+}
+
+// a labelled pair of bars, women then men: "quoted" / women ▬▬── 12% / men ▬▬▬▬▬▬ 82%
+function pair(label, v, note) {
+  return [el('p', 'pair', note ? `${label} (${note})` : label), row('women', v.woman, 'woman'), row('men', v.man, 'man')]
 }
 
 // a finding: a small label and a sentence

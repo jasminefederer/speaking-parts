@@ -69,7 +69,8 @@ var CSS = `
   transition: opacity .4s, font-size .3s ease, padding .3s ease, max-width .3s ease; }
 .chip:active { cursor: grabbing; }
 /* the full box: its text can be selected. you drag it by the verdict line instead. */
-.chip.full { user-select: text; -webkit-user-select: text; cursor: default; }
+.chip.full { user-select: text; -webkit-user-select: text; cursor: default; min-width: 270px; }
+.layer.large .chip.full { min-width: 324px; }
 .chip.full b { cursor: grab; }
 /* selected text: hot pink, white letters (same as the popup) */
 .layer ::selection { background: #ff2e93; color: #fff; }
@@ -82,7 +83,6 @@ var CSS = `
 /* a line that can be hovered for a note: dotted underline */
 .chip .hint { cursor: help; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; width: fit-content; }
 .chip .heard { margin-top: 4px; }
-.chip .share { margin-top: 2px; }
 .chip a { color: var(--dim); cursor: pointer; text-decoration: none; }
 .chip a:hover { color: var(--fg); }
 .chip .ctl { float: right; display: inline; margin-left: 10px; }
@@ -427,11 +427,16 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // the small mark in the corner
 // ---------------------------------------------------------------------------
-// "written by: a woman" / "written by: a man?, not gendered"
+// "written by a woman (guessed from her name)" / "written by a man and someone not gendered"
 function authorLine(authors) {
-  if (!authors.length) return 'written by: no author found'
-  const word = { woman: 'a woman', man: 'a man', unknown: 'not gendered' }
-  return 'written by: ' + authors.map((a) => word[a.gender] + (a.how === 'name' ? '?' : '')).join(', ')
+  if (!authors.length) return 'no author found'
+  const one = (a) => {
+    if (a.gender === 'unknown') return 'someone not gendered'
+    const guess = a.how === 'name' ? ` (guessed from ${a.gender === 'woman' ? 'her' : 'his'} name)` : ''
+    return 'a ' + a.gender + guess
+  }
+  const all = authors.map(one)
+  return 'written by ' + (all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])
 }
 
 // ---------------------------------------------------------------------------
@@ -535,18 +540,17 @@ function sureNote(how) {
   return `Gender is ${list}.`
 }
 
-// "women: 2 of the 9 people quoted, and 14% of the quoted words"
-function shareText(counts) {
-  const s = counts.speakers, w = counts.words
-  const total = s.woman + s.man + s.unknown
-  if (total < 2) return ''
-  const words = w.woman + w.man + w.unknown
-  return `women: ${s.woman} of the ${total} people quoted` + (words ? `, and ${Math.round((100 * w.woman) / words)}% of the quoted words` : '')
+// "quoted words: women 12%, men 81%"
+function wordsText(w) {
+  const all = w.woman + w.man + w.unknown
+  if (!all) return ''
+  const pct = (x) => Math.round((100 * x) / all) + '%'
+  return `quoted words: women ${pct(w.woman)}, men ${pct(w.man)}`
 }
 
 // "3 women, 6 men, 1 not gendered"
 function countedText(c) {
-  if (!(c.woman + c.man + c.unknown)) return 'nobody is quoted'
+  if (!(c.woman + c.man + c.unknown)) return 'nobody'
   return `${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
 }
 
@@ -592,24 +596,24 @@ function renderBox() {
     chip.append(make('b', '', SP.verdictWord(score)),
       count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
   } else {
-    // the full box, top to bottom: verdict, rung, counts, across your reading, the gap line if there is one, authors
+    // the full box, top to bottom: verdict, rung (if it didn't pass), who was quoted, their share of the words, the gap line if there is one, the author
     chip = make('div', 'chip full')
     const ctl = make('span', 'ctl')
     ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
-    chip.append(ctl, make('b', '', SP.verdict(score)), make('span', '', score.label))
-    // the share, always: a pass is a low bar (2 women and 7 men passes), and a short,
-    // balanced article can fail (1 woman, 1 man). this line says how balanced it really was.
-    const share = shareText(score.counts)
-    if (share) chip.append(make('span', 'share', share))
-    const counted = make('span', 'hint', countedText(c))
+    // the verdict, then (only when it doesn't pass) the rung that says why. on a pass the
+    // rung just repeats the rule. then who was quoted, and their share of the words: a pass
+    // is a low bar (2 women and 7 men passes), so these say how balanced it really was.
+    chip.append(ctl, make('b', '', SP.verdict(score)))
+    if (!score.pass) chip.append(make('span', '', score.label))
+    const counted = make('span', 'hint gap-above', 'quoted: ' + countedText(c))
     const sure = sureNote(score.counts.how)
     if (sure) gloss(counted, sure, 'var(--unknown)')
-    chip.append(make('i', 'gap-above', "this article's speaking parts, counted:"), counted)
-    // this article next to everything you've read (once there's more than this one)
-    if (boxArgs.across !== null) chip.append(make('i', '', `across your reading: women ${boxArgs.across}% of speaking parts.`))
+    chip.append(counted)
+    const words = wordsText(score.counts.words)
+    if (words) chip.append(make('span', '', words))
     const gap = SP.gap(score.counts)
-    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard. women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of the people quoted.`))
-    chip.append(make('i', '', authorLine(verified.authors || [])))
+    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those quoted`))
+    chip.append(make('i', 'gap-above', authorLine(verified.authors || [])))
     // the highlights always stay on after a scan. only in auto mode, where they
     // haven't been drawn yet, is there a link to draw them
     if (quiet) {
@@ -633,14 +637,9 @@ function renderBox() {
 
 // the corner box for an article. view: 'small' (the default) or 'full'
 SP.chip = async function (article, verified, score, quiet, view = 'small') {
-  const { settings = {}, ledger = [] } = await chrome.storage.local.get(['settings', 'ledger'])
+  const { settings = {} } = await chrome.storage.local.get('settings')
   if (boxAt === undefined) boxAt = settings.boxAt || null
-  // women's share of speaking parts across every other article you've read.
-  // null until there's at least one other article to compare with.
-  const others = ledger.filter((e) => e.url !== article.url)
-  const sp = others.reduce((a, e) => ({ w: a.w + e.counts.speakers.woman, all: a.all + e.counts.speakers.woman + e.counts.speakers.man + e.counts.speakers.unknown }), { w: 0, all: 0 })
-  const across = sp.all ? Math.round((100 * sp.w) / sp.all) : null
-  boxArgs = { article, verified, score, quiet, across }
+  boxArgs = { article, verified, score, quiet }
   boxView = view
   renderBox()
 }

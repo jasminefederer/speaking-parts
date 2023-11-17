@@ -112,19 +112,35 @@ function say(text) {
   $('here').appendChild(p)
 }
 
-// the running tally.
+// the running tally: one line for how many articles, then a small table with women and
+// men side by side, so every number has something to be read against.
 function renderTotal(ledger) {
-  const lines = totals(ledger)
-  if (!lines) { $('total').innerHTML = '<p class="dim">nothing read yet. go on, read something.</p>'; return }
-  $('total').innerHTML =
-    lines.map((l) => `<p>${l}</p>`).join('') +
-    `<p class="links"><a href="#" id="results-link">full results →</a></p>`
+  const t = totals(ledger)
+  const box = $('total')
+  box.replaceChildren()
+  const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+  if (!t) { box.append(add('p', 'dim', 'nothing read yet. go on, read something.')); return }
+  box.append(add('p', 'head', t.head))
+  if (t.rows.length) {
+    const table = add('div', 'tally')
+    table.append(add('span', ''), add('span', 'w', 'women'), add('span', 'm', 'men'))
+    for (const [label, w, m, title] of t.rows) {
+      const l = add('span', 'label', label)
+      if (title) l.title = title
+      table.append(l, add('span', 'n', w), add('span', 'n', m))
+    }
+    box.append(table)
+  }
+  const links = add('p', 'links')
+  const a = add('a', '', 'full results →')
+  a.href = '#'
   // full results opens in its own tab
-  $('results-link').onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
+  a.onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
+  links.append(a)
+  box.append(links)
 }
 
-// the running total, as plain sentences. no charts.
-// returns the lines of html (a list), or null if nothing's been read.
+// the running total. returns { head, rows: [label, women, men, hover] } or null if nothing's been read.
 // authors aren't in the tally: they're still saved with each article, see docs/future.md.
 function totals(ledger) {
   const n = ledger.length
@@ -132,7 +148,7 @@ function totals(ledger) {
 
   const sum = (f) => ledger.reduce((a, e) => a + f(e.counts), 0)
   const pct = (x, total) => (total ? Math.round((100 * x) / total) + '%' : '-')
-  const s = (x, word, plural = word + 's') => x + ' ' + (x === 1 ? word : plural)
+  const of = (x, total) => `${x} of ${total}`
 
   const scored = ledger.filter((e) => e.scored)
   const passed = scored.filter((e) => e.pass)
@@ -140,21 +156,17 @@ function totals(ledger) {
   const spAll = sp.woman + sp.man + sp.unknown
   const w = { woman: sum((c) => c.words.woman), man: sum((c) => c.words.man), unknown: sum((c) => c.words.unknown) }
   const wAll = w.woman + w.man + w.unknown
-  const named = sum((c) => c.people.woman)
-  const namedMen = sum((c) => c.people.man)
-  const through = { woman: sum((c) => c.through.woman), man: sum((c) => c.through.man) }
-  const looks = { woman: sum((c) => c.looks.woman), man: sum((c) => c.looks.man) }
+  const named = { woman: sum((c) => c.people.woman), man: sum((c) => c.people.man) }
+  // introduced through someone else or by their looks, each person once (older entries: through + looks)
+  const framed = (g) => sum((c) => (c.framed ? c.framed[g] : Math.min(c.people[g], c.through[g] + c.looks[g])))
 
-  // the main view
-  const main = []
-  main.push(`${s(n, 'article')} read.${scored.length ? ` <b>${passed.length} of ${scored.length} passed the speaking parts test</b>.` : ''}`)
-  if (spAll) main.push(`speaking parts: <b>women ${pct(sp.woman, spAll)}</b>, <span class="m">men ${pct(sp.man, spAll)}</span>, not gendered ${pct(sp.unknown, spAll)}.`)
-  if (wAll) main.push(`women got ${pct(w.woman, wAll)} of the quoted words, <span class="m">men ${pct(w.man, wAll)}</span>.`)
-  if (named || namedMen) main.push(`${s(named, 'woman', 'women')} named, ${sp.woman} got to speak. <span class="m">${s(namedMen, 'man', 'men')}</span> named, ${sp.man} got to speak.`)
-  if (through.woman || through.man) main.push(`${s(through.woman, 'woman', 'women')} introduced through someone else, <span class="m">men ${through.man}</span>.`)
-  if (looks.woman || looks.man) main.push(`${s(looks.woman, 'woman', 'women')} described by their looks, <span class="m">men ${looks.man}</span>.`)
-
-  return main
+  const head = `${n} article${n === 1 ? '' : 's'} read · ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
+  const rows = []
+  if (spAll) rows.push(['quoted', pct(sp.woman, spAll), pct(sp.man, spAll), 'share of the people quoted. the rest are not gendered.'])
+  if (wAll) rows.push(['quoted words', pct(w.woman, wAll), pct(w.man, wAll), 'share of the words in quotes'])
+  if (named.woman || named.man) rows.push(['got to speak', of(sp.woman, named.woman), of(sp.man, named.man), 'how many of the people named were quoted'])
+  if (framed('woman') || framed('man')) rows.push(['framed', of(framed('woman'), named.woman), of(framed('man'), named.man), "introduced through someone else (someone's wife, mother...) or by their looks"])
+  return { head, rows }
 }
 
 // ---------------------------------------------------------------------------

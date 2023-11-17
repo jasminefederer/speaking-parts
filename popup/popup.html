@@ -7,6 +7,7 @@
 </head>
 <body>
   <p class="name">speaking parts</p>
+  <p class="tagline">who gets quoted in the news you read</p>
   <a href="#" id="panel-close" class="close" title="close" hidden>×</a>
 
   <button id="scan">scan this page</button>
@@ -22,8 +23,7 @@
   <!-- preferences and about: panels that cover the popup, so the main view stays quiet -->
   <div id="settings" class="panel" hidden>
     <p class="head">preferences</p>
-    <p id="reader"></p>
-    <p class="sub">appearance</p>
+    <p class="sub first">appearance</p>
     <div class="controls">
       <!-- night / day, and normal / larger text. each is a little two-way switch -->
       <div class="seg" role="group" aria-label="night or day">
@@ -35,9 +35,11 @@
         <button type="button" id="size-large" title="larger text" aria-label="larger text" class="a-large">A</button>
       </div>
     </div>
-    <p class="sub">public figures</p>
-    <label class="auto"><input type="checkbox" id="wikidata"> look up names on wikidata</label>
-    <p>when an article doesn't say if someone is a woman or a man, check whether they're a public figure on wikidata. it sends their name, nothing else.</p>
+    <!-- both of these make the reading more accurate. the ai line is empty once it's installed -->
+    <p class="sub">accuracy</p>
+    <p id="reader"></p>
+    <label class="auto"><input type="checkbox" id="wikidata"> look up public figures on wikidata</label>
+    <p>when an article doesn't say, check public figures' names on wikidata. sends their name only.</p>
     <p class="sub">privacy</p>
     <p>your tally stays in this browser. it isn't linked to you or to any account, and the articles you read are never sent anywhere.</p>
     <p class="sub">reset</p>
@@ -50,8 +52,8 @@
 
   <div id="about" class="panel" hidden>
     <p class="head">about</p>
-    <p>Who gets quoted decides whose knowledge counts. In the news, women are about a quarter of the people seen or heard (GMMP, 2025). When they do appear, they're often introduced as someone's wife or mother, or by how they look.</p>
-    <p>Speaking Parts counts this across your own reading. Its test is adapted from the Bechdel test for films: an article passes if at least two women are quoted in their own right. That's a low bar, so it also shows what share of the people quoted are women.</p>
+    <p>When the news chooses who to quote, it decides whose knowledge counts. Women are about a quarter of the people seen or heard in the news (GMMP, 2025), and when they do appear, they're often introduced as someone's wife or mother, or by how they look.</p>
+    <p>Speaking Parts counts this across your own reading, with a test adapted from the Bechdel test: an article passes if at least two women are quoted in their own right. It's a low bar, so it also shows women's share of the people quoted.</p>
     <p>Gender is one gap among many. Who gets heard is also shaped by factors like race, class, sexuality and disability, and they rarely act alone.</p>
     <p class="sub">how it works</p>
     <p>Genders are predicted: from the article's own words where it says, and where it doesn't, from Wikidata (if it's turned on) or the first name. So it can be wrong, especially with gender-neutral names. Hover a highlighted name to see why.</p>

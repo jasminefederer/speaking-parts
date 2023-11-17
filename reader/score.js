@@ -125,6 +125,9 @@ SP.findings = function (ledger) {
   })
   const how = { text: sum((c) => c.how.text), name: sum((c) => c.how.name), known: sum((c) => c.how.known || 0), none: sum((c) => c.how.none) }
   const namedAll = named.woman + named.man + named.unknown
+  const spokeAll = spoke.woman + spoke.man + spoke.unknown
+  const words = g3((c) => c.words)
+  const wordsAll = words.woman + words.man + words.unknown
   const scored = ledger.filter((e) => e.scored)
 
   return {
@@ -133,6 +136,8 @@ SP.findings = function (ledger) {
     passed: scored.filter((e) => e.pass).length,
     seen: { woman: pct(named.woman, namedAll), man: pct(named.man, namedAll), unknown: pct(named.unknown, namedAll) },
     heard: { woman: pct(spoke.woman, named.woman), man: pct(spoke.man, named.man) },
+    quoted: { woman: pct(spoke.woman, spokeAll), man: pct(spoke.man, spokeAll) },   // share of the people quoted
+    words: { woman: pct(words.woman, wordsAll), man: pct(words.man, wordsAll) },    // share of the quoted words
     framed: { woman: pct(framed.woman, named.woman), man: pct(framed.man, named.man) },
     named,
     guessed: pct(how.name, how.text + how.name + how.known + how.none), // % of genders that came from first names
