@@ -78,12 +78,24 @@ async function main() {
   // which reader this computer can run
   showAiStatus()
 
+  // public figures: look up names the article doesn't gender on wikidata. off until you
+  // turn it on. chrome asks for access to wikidata.org first (the background script
+  // finishes the job if chrome's question closes the popup).
+  const WIKIDATA = ['https://www.wikidata.org/*']
+  $('wikidata').checked = !!settings.wikidata
+  $('wikidata').onchange = async (e) => {
+    const on = e.target.checked && (await chrome.permissions.request({ origins: WIKIDATA }))
+    e.target.checked = on
+    const cur = (await chrome.storage.local.get('settings')).settings || {}
+    await chrome.storage.local.set({ settings: { ...cur, wikidata: on } })
+  }
+
   // forget my reading: a button that asks first, in the panel, with yes / cancel
   const ask = (open) => { $('forget-ask').hidden = !open; $('forget').hidden = open }
   $('forget').onclick = () => ask(true)
   $('forget-no').onclick = () => ask(false)
   $('forget-yes').onclick = async () => {
-    await chrome.storage.local.remove('ledger')
+    await chrome.storage.local.remove(['ledger', 'wikidata']) // the tally, and the names looked up on wikidata
     renderTotal([])
     ask(false)
     close()

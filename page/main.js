@@ -1,8 +1,9 @@
 // the whole thing, start to finish, on one page:
 //
 //   1. find the article text on the page            (find.js)
-//   2. read it: chrome's built-in ai if it can,     (ai.js)
-//      the plain rules if it can't                  (rules.js)
+//   2. read it: the plain rules, always,            (rules.js)
+//      plus chrome's built-in ai if it can,         (ai.js)
+//      which fills in what the rules missed         (SP.mergeReadings, verify.js)
 //      (the author's byline and blurb are set aside first and read     (author.js)
 //      on their own: the author isn't a source, but they are counted)
 //   3. check every claim against the page           (verify.js)
@@ -37,29 +38,55 @@ SP.run = async function (opts = {}) {
   // 2
   const aiStatus = choice === 'rules' ? 'off' : await SP.ai.status()
   const useAi = aiStatus === 'available'
-  if (mode === 'show') SP.startReading(article, useAi ? 'reading · ai' : 'reading · rules')
+  if (mode === 'show') SP.startReading(article, useAi ? 'reading · ai + rules' : 'reading · rules')
 
+  // the rules always read the whole article. the ai, if it's there, adds what they missed.
+  // (the ai on its own missed most of the people in a long politics article: see docs/decisions.md)
   const rules = () => SP.readWithRules(body, nlp)
-  let reading
+  const rulesReading = rules()
+  let reading = rulesReading
   if (useAi) {
     try {
-      reading = await SP.ai.read(body)
+      reading = SP.mergeReadings(rulesReading, await SP.ai.read(body))
     } catch (e) {
-      console.warn('[speaking parts] the ai reader failed, using the rules instead:', e)
-      reading = rules()
+      console.warn('[speaking parts] the ai reader failed, using the rules on their own:', e)
     }
-  } else {
-    reading = rules()
   }
 
-  // 3 + 4
-  const verified = SP.verify(reading, body, nlp)
+  // 3
+  SP.lookedUp = {}
+  let verified = SP.verify(reading, body, nlp)
+
+  // 3b. people the article doesn't gender (and the author), looked up on wikidata if you've
+  // turned that on. only their names go out. then the same reading is checked again.
+  if (settings.wikidata && chrome.runtime && chrome.runtime.sendMessage) {
+    const open = (p) => (p.how === 'name' || p.how === 'none') && p.first && p.last && !SP.knownPerson(p)
+    const names = [...new Set([...verified.people, ...authors].filter(open).map((p) => p.first + ' ' + p.last))]
+    if (names.length) {
+      try {
+        const res = await chrome.runtime.sendMessage({ type: 'wikidata', names })
+        if (res && res.people && Object.keys(res.people).length) {
+          SP.lookedUp = res.people
+          verified = SP.verify(reading, body, nlp)
+        }
+      } catch (e) { /* no answer: carry on without it */ }
+    }
+  }
+  // the author is read separately (author.js), so a public figure is applied to them here
+  for (const a of authors) {
+    if (a.how !== 'name' && a.how !== 'none') continue
+    const k = SP.knownPerson(a)
+    if (k) { a.gender = k.gender === 'nonbinary' ? 'unknown' : k.gender; a.how = 'known' }
+  }
+
+  // 4
   verified.authors = authors
   const score = SP.score(verified)
 
   // compare mode: run the other reader too, and print where they disagree
   if (choice === 'compare') {
-    const other = reading.reader === 'ai' ? rules() : null
+    // the merged reading next to the rules on their own: shows what the ai added
+    const other = reading !== rulesReading ? rulesReading : null
     SP.compare(body, verified, other ? SP.verify(other, body, nlp) : null, aiStatus)
   }
 

@@ -82,6 +82,7 @@ var CSS = `
 /* a line that can be hovered for a note: dotted underline */
 .chip .hint { cursor: help; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; width: fit-content; }
 .chip .heard { margin-top: 4px; }
+.chip .share { margin-top: 2px; }
 .chip a { color: var(--dim); cursor: pointer; text-decoration: none; }
 .chip a:hover { color: var(--fg); }
 .chip .ctl { float: right; display: inline; margin-left: 10px; }
@@ -240,10 +241,10 @@ function whyNote(p, isAuthor) {
     lines.push(words.length ? `${pn.is} counted as a ${g} because the article uses ${joined}.` : `${pn.is} counted as a ${g} because of how the article describes ${pn.obj}.`)
   } else if (p.how === 'known') {
     const k = SP.knownPerson(p) || {}
-    const where = k.source === 'checked by hand' ? 'a list of public figures that was checked by hand' : `a list of public figures (${k.source || 'see data/people.js'})`
+    const where = k.source === 'wikidata' ? `on Wikidata${k.description ? ` (${k.description})` : ''}` : 'in a list of public figures that was checked by hand'
     lines.push(k.gender === 'nonbinary'
-      ? `The article doesn't say, but this person is non-binary according to ${where}, so they're counted as a person without a gender.`
-      : `The article doesn't say, but ${pn.is.toLowerCase()} listed as a ${g} in ${where}.`)
+      ? `The article doesn't say, but this person is listed as non-binary ${where}, so they're counted as a person without a gender.`
+      : `The article doesn't say, but ${pn.is.toLowerCase()} listed as a ${g} ${where}.`)
   } else if (p.how === 'name') {
     lines.push(`The article doesn't say, so this is a guess from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
     if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
@@ -526,12 +527,21 @@ function sureNote(how) {
   const n = (x) => (x === 1 ? '1 person' : `${x} people`)
   const parts = []
   if (how.text) parts.push(`known from the article's own words for ${n(how.text)}`)
-  if (how.known) parts.push(`taken from the list of public figures for ${n(how.known)}`)
+  if (how.known) parts.push(`looked up as a public figure for ${n(how.known)}`)
   if (how.name) parts.push(`guessed from a first name for ${n(how.name)}`)
   if (how.none) parts.push(`unknown for ${n(how.none)}`)
   if (!parts.length) return ''
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]
   return `Gender is ${list}.`
+}
+
+// "women: 2 of the 9 people quoted, and 14% of the quoted words"
+function shareText(counts) {
+  const s = counts.speakers, w = counts.words
+  const total = s.woman + s.man + s.unknown
+  if (total < 2) return ''
+  const words = w.woman + w.man + w.unknown
+  return `women: ${s.woman} of the ${total} people quoted` + (words ? `, and ${Math.round((100 * w.woman) / words)}% of the quoted words` : '')
 }
 
 // "3 women, 6 men, 1 not gendered"
@@ -587,6 +597,10 @@ function renderBox() {
     const ctl = make('span', 'ctl')
     ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
     chip.append(ctl, make('b', '', SP.verdict(score)), make('span', '', score.label))
+    // the share, always: a pass is a low bar (2 women and 7 men passes), and a short,
+    // balanced article can fail (1 woman, 1 man). this line says how balanced it really was.
+    const share = shareText(score.counts)
+    if (share) chip.append(make('span', 'share', share))
     const counted = make('span', 'hint', countedText(c))
     const sure = sureNote(score.counts.how)
     if (sure) gloss(counted, sure, 'var(--unknown)')

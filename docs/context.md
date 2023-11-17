@@ -39,6 +39,8 @@ many people have proposed variations: named characters, at least 60 seconds of c
 - **"talks about a man" has a news version.** in news, the equivalent isn't what women talk about, it's whether they're allowed to speak at all, and how they're introduced.
 - **the test is a starting point, not a verdict.** the about panel says gender isn't binary, and anyone the article or their name doesn't place isn't forced into women or men.
 - **it doesn't measure quality.** a woman being quoted doesn't mean she was quoted well. this tool counts presence and framing, not depth.
+- **it's a translation, not a copy.** "who talk to each other" becomes "who are quoted", and "about something other than a man" becomes "in their own right" (not introduced through someone else or by their looks), which is woolf's point. the topic isn't judged: in a story about a male prime minister, everyone talks about him, and a woman law professor explaining his government is exactly the expertise this is about. who the news is *about* is a separate pattern, noted in [future.md](future.md).
+- **a pass is a low bar, and the bar is a count.** 2 women and 7 men passes; 1 woman and 1 man, perfectly balanced, fails. so the share of people quoted always sits under the result. the test is the hook; the share is the measure.
 
 ## what the numbers say about film
 

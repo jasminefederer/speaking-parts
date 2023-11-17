@@ -15,8 +15,9 @@ this is also the visual idea: the boxes are the evidence.
 in order of trust:
 
 1. **the text says so.** pronouns that refer back to them (she, her, he, him), honorifics (ms, mrs, miss, mr, sir, dame, lady, lord), gendered nouns attached to them (mother, wife, actress, chairman, grandmother...). the words that did it get boxed too. drawn as a solid box.
-2. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed.
-3. **unknown.** unfamiliar name, or initials only, or the text uses they/them. drawn as a dashed box. not forced into either column.
+2. **a known public figure.** if the text doesn't say, but the person is on the hand-checked list (`data/people.js`) or, when the lookup is turned on in preferences, is the only person by that exact name on wikidata. drawn as a solid box, because it's about this person, not everyone with their first name. a public figure listed as non-binary stays ungendered. this comes after words like "non-binary" in the article, but before "they", so an article calling a known woman "they" still counts her as a woman.
+3. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed.
+4. **unknown.** unfamiliar name, or initials only, or the text uses they/them. drawn as a dashed box. not forced into either column.
 
 name guesses count the same as text-gendered people for the ladder (see decisions.md), but they're drawn differently and the popup always says how many people were gendered by the text, by name, or not at all. gender isn't binary and the machine's confidence isn't either. say so, lightly.
 

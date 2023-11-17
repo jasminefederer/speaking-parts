@@ -143,13 +143,39 @@ function dedupe(spans) {
 }
 
 
+// both readers together. the rules read the whole article every time; the ai, when this
+// computer has it, fills in what the rules missed:
+//   - people the rules didn't find at all come in whole, as the ai read them
+//   - someone the rules found silent can be given speech the ai found
+//   - someone the rules found no gender words for can be given the ai's
+// everything still goes through SP.verify afterwards, so the ai only ever suggests.
+SP.mergeReadings = function (rules, ai) {
+  if (!ai || !(ai.people || []).length) return rules
+  const key = (p) => (p.last || '').toLowerCase()
+  const fits = (a, b) => key(a) === key(b) && (!a.first || !b.first || a.first.toLowerCase() === b.first.toLowerCase())
+  const overlaps = (list, s) => list.some((x) => s.start < x.end && s.end > x.start)
+  const people = rules.people.map((p) => ({ ...p, mentions: [...p.mentions], evidence: [...p.evidence], speech: [...p.speech] }))
+  for (const a of ai.people) {
+    const r = people.find((p) => fits(p, a))
+    if (!r) { people.push(a); continue }
+    for (const m of a.mentions || []) if (!overlaps(r.mentions, m)) r.mentions.push(m)
+    if (!r.speech.length) r.speech.push(...(a.speech || []))
+    if (!r.evidence.length) r.evidence.push(...(a.evidence || []))
+  }
+  return { reader: 'ai + rules', people, unfound: [...(rules.unfound || []), ...(ai.unfound || [])] }
+}
+
 // is this a known public figure? matched on the full name as the article gives it,
 // or first + last name. returns { gender, source } or null.
+// the hand-checked list (data/people.js) comes first, then this scan's wikidata answers
+// (SP.lookedUp, filled in by page/main.js when the lookup is turned on).
 SP.knownPerson = function (p) {
-  const list = globalThis.SP_PEOPLE
-  if (!list || !p) return null
+  if (!p) return null
   const keys = [p.name, p.first && p.last ? p.first + ' ' + p.last : null].filter(Boolean).map((k) => k.toLowerCase())
-  for (const k of keys) if (list[k]) return list[k]
+  for (const list of [globalThis.SP_PEOPLE, SP.lookedUp]) {
+    if (!list) continue
+    for (const k of keys) if (list[k]) return list[k]
+  }
   return null
 }
 

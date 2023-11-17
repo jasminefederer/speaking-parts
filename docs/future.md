@@ -29,3 +29,5 @@ things that came up and were left out on purpose, with why. not a to-do list.
 - **the side panel** instead of a tab for full results. sleeker, but it squeezes the article narrower.
 
 - **who the journalist went to.** "told the bbc" or "told me" means the reporter chose that person and asked them. a quoted post or a line from a speech was just found. counting the two apart would show whose knowledge journalists actively seek out, which is close to the heart of the vision. left for later: first the reader has to catch every voice reliably, and the split needs its own careful word list ("told me", "told the bbc", "in an interview with", "speaking to").
+
+- **who the story is about.** in a story about a male prime minister, every source, women included, talks about him. the bechdel test's "about something other than a man" doesn't translate to news as a per-article check (it would mark down women experts for commenting on power), but there's a real pattern behind it: who the news is about, as opposed to who gets to talk. it could be counted separately one day, from who's named most and who the headline is about.

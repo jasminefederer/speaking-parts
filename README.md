@@ -12,7 +12,13 @@ gender is one gap among many. who gets heard is also shaped by factors like race
 
 a 1985 comic strip rule by alison bechdel: a film passes if it has at least two women in it, who talk to each other, about something other than a man. tiny, blunt, and telling when you apply it to hundreds of films. speaking parts does the same thing to news. more in [docs/context.md](docs/context.md), or https://en.wikipedia.org/wiki/Bechdel_test.
 
-it isn't the bechdel test, though. it counts who gets quoted, not who talks to whom, so the extension calls its version **the speaking parts test**:
+it isn't the bechdel test, though. it's the idea behind it, translated for the news, so the extension calls its version **the speaking parts test**:
+
+- "two women" stays.
+- "who talk to each other" becomes "who are quoted". news articles are built from quotes, not conversations.
+- "about something other than a man" becomes "in their own right": not introduced as someone's wife or mother, or by how they look. that's virginia woolf's complaint that inspired the test, women "seen only in relation to the other sex". the topic itself isn't judged. a story about a male prime minister will have everyone talking about him, and marking down the woman professor explaining his government would count against exactly the expertise this is about.
+
+so an article lands on one of five rungs:
 
 1. no women named
 2. women named, but no speaking parts
@@ -21,6 +27,8 @@ it isn't the bechdel test, though. it counts who gets quoted, not who talks to w
 5. two women with speaking parts (passes)
 
 fewer than two people quoted and it isn't tested.
+
+passing is a low bar, like it was for films. an article quoting 2 women and 7 men passes, and a short one quoting 1 woman and 1 man fails. so under every result the corner box also gives the share: "women: 2 of the 9 people quoted, and 14% of the quoted words."
 
 separately, when women are a clearly smaller share of the people quoted than of the people named, it says so: "named isn't the same as heard."
 
@@ -34,7 +42,7 @@ a small box in the corner gives this article's result, and opens up for the deta
 
 ## your data
 
-it's free, and it all happens on your computer. your tally stays in this browser. it isn't linked to you or to any account, and nothing you read is sent anywhere. "forget my reading" in the popup's preferences clears it.
+it's free, and the reading happens on your computer. your tally stays in this browser and isn't linked to you or to any account. the articles you read are never sent anywhere. the one exception is opt-in: if you turn on "look up names on wikidata" in preferences, the names of people an article doesn't gender are sent to wikidata to see if they're a public figure. nothing else goes with them. "forget my reading" clears the tally and those looked-up names.
 
 ## install (for now)
 
@@ -47,7 +55,7 @@ it's free, and it all happens on your computer. your tally stays in this browser
 
 the short version: find the article, read it, check every claim against the page, score it, draw it, remember it. the long version is in [docs/how-it-works.md](docs/how-it-works.md), and the story of how each step was built, in plain language, is in [docs/methodology.md](docs/methodology.md).
 
-if your machine can run chrome's built-in ai, it uses that. if not, plain rules. either way the ai only suggests. if it can't point at the words on the page, it doesn't count.
+plain rules always read the whole article. if your machine can run chrome's built-in ai, that reads it too and fills in what the rules missed. either way the ai only suggests. if it can't point at the words on the page, it doesn't count.
 
 ## the method
 
@@ -61,7 +69,7 @@ genders are predicted: from the article's own words where it says, from a first 
 - gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.
 - if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. jordan, taylor and casey don't get guessed at all, and neither do short forms that stand for both a man's and a woman's name, like sam and alex. more in [first names](#first-names).
 - a "they" straight after "said" is often a group, so on its own it doesn't override a name the lists are sure about. "they" leaves someone ungendered when their name doesn't tell us, or when the article says so in words (non-binary, genderqueer...). a title or a "he" or "she" always wins over "they", and a "they" never makes a new person.
-- it doesn't use what a model might know about a famous name. only the article's own words count.
+- it doesn't use what an ai model might remember about a famous name: a small model can't be checked. public figures come from a short hand-checked list, or from wikidata if you turn that on, and only count when exactly one person on wikidata has that exact name. the article's own words still come first.
 - a "she" or "he" is matched to the nearest likely person. usually right, not always.
 - quotes with unusual wording get missed.
 - the article is found by looking for the biggest block of paragraph text, skipping menus, sidebars and blocks that are mostly links. an unusual page layout can still fool it.
@@ -72,7 +80,10 @@ genders are predicted: from the article's own words where it says, from a first 
 
 ```
 node tests/run.cjs        # the reader, on some test articles
-node tests/they-check.cjs # how "they" and gender-neutral names are handled
+node tests/they-check.cjs # how "they", gender-neutral names and public figures are handled
+node tests/merge-check.cjs    # how the ai and the rules are combined
+node tests/wikidata-check.cjs # the wikidata lookup, with wikidata faked
+node tests/reinject-check.cjs # the scripts can be loaded into a page twice
 open tests/demo.html      # a fake news page, press scan
 open tests/sidebar.html   # checks names in a "more stories" rail aren't read
 ```
