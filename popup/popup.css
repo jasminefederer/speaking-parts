@@ -55,10 +55,9 @@ body { position: relative; min-height: 380px; }
 .panel a { color: var(--woman); }
 .panel .sub { color: var(--ink); letter-spacing: .04em; margin-top: 14px; margin-bottom: 4px; }
 .panel .repo { display: inline-flex; align-items: center; gap: 6px; }
-/* one × at the top, shown while settings or about is open */
-.close { position: absolute; top: 13px; right: 16px; z-index: 2; font-size: 14px; color: var(--dim); text-decoration: none; }
-.close[hidden] { display: none; }
-.close:hover { color: var(--ink); }
+/* the way back: "← preferences" / "← about" is the panel's heading and a link to the tally */
+.panel .head a.back { color: var(--ink); text-decoration: none; cursor: pointer; }
+.panel .head a.back:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* little two-way switches (night / day, normal / larger text): the one in use is bright and filled */
 .panel button { margin: 0; box-shadow: none; }

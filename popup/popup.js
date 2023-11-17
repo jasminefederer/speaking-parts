@@ -39,11 +39,13 @@ async function main() {
   }
 
   // preferences and about are panels over the popup, opened from the links under the total
-  const close = () => { $('settings').hidden = true; $('about').hidden = true; $('panel-close').hidden = true }
-  const open = (name) => (e) => { e.preventDefault(); $(name).hidden = false; $('panel-close').hidden = false }
+  const close = () => { $('settings').hidden = true; $('about').hidden = true; hideGloss() }
+  const open = (name) => (e) => { e.preventDefault(); $(name).hidden = false }
   $('settings-link').onclick = open('settings')
   $('about-link').onclick = open('about')
-  $('panel-close').onclick = (e) => { e.preventDefault(); close() }
+  // "← preferences" / "← about" at the top of each panel goes back to the tally. so does Escape.
+  for (const a of document.querySelectorAll('.back')) a.onclick = (e) => { e.preventDefault(); close() }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (!$('settings').hidden || !$('about').hidden)) { e.preventDefault(); close() } })
 
   // there's no reader menu any more: it's always chrome's built-in ai if the computer
   // can run it, the rules if not. (tests/demo.html still sets 'rules' and 'compare'

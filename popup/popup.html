@@ -8,7 +8,6 @@
 <body>
   <p class="name">speaking parts</p>
   <p class="tagline">who gets quoted in the news you read</p>
-  <a href="#" id="panel-close" class="close" data-gloss="close" hidden>×</a>
 
   <button id="scan">scan this page</button>
   <div id="here"></div>
@@ -22,7 +21,7 @@
 
   <!-- preferences and about: panels that cover the popup, so the main view stays quiet -->
   <div id="settings" class="panel" hidden>
-    <p class="head">preferences</p>
+    <p class="head"><a href="#" class="back" data-gloss="back to the tally">← preferences</a></p>
     <p class="sub first">appearance</p>
     <div class="controls">
       <!-- night / day, and normal / larger text. each is a little two-way switch -->
@@ -54,7 +53,7 @@
   </div>
 
   <div id="about" class="panel" hidden>
-    <p class="head">about</p>
+    <p class="head"><a href="#" class="back" data-gloss="back to the tally">← about</a></p>
     <p>When the news chooses who to quote, it decides whose knowledge counts. Women are about a quarter of the people seen or heard in the news (GMMP, 2025), and when they do appear, they're often introduced as someone's wife or mother, or by how they look.</p>
     <p>Speaking Parts counts this across your own reading, with a test adapted from the Bechdel test: an article passes if at least two women are quoted in their own right. It's a low bar, so it also shows women's share of the people quoted.</p>
     <p>Gender is one gap among many. Who gets heard is also shaped by factors like race, class, sexuality and disability, and they rarely act alone.</p>
