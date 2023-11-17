@@ -69,8 +69,10 @@ genders are predicted: from the article's own words where it says, from a first 
 - gender comes from the article first: a "she", a "ms", a "mother". that's a solid box.
 - if the article doesn't say, it guesses from the first name: a dotted box with a "?". it only guesses when the name lists say a name goes one way at least 95% of the time. jordan, taylor and casey don't get guessed at all, and neither do short forms that stand for both a man's and a woman's name, like sam and alex. more in [first names](#first-names).
 - a "they" straight after "said" is often a group, so on its own it doesn't override a name the lists are sure about. "they" leaves someone ungendered when their name doesn't tell us, or when the article says so in words (non-binary, genderqueer...). a title or a "he" or "she" always wins over "they", and a "they" never makes a new person.
-- it doesn't use what an ai model might remember about a famous name: a small model can't be checked. public figures come from a short hand-checked list, or from wikidata if you turn that on, and only count when exactly one person on wikidata has that exact name. the article's own words still come first.
+- it doesn't use what an ai model might remember about a famous name: a small model can't be checked. public figures come from a short hand-checked list, or from wikidata if you turn that on, and only count when exactly one person on wikidata has that exact name (accents aside: "arda guler" matches "arda güler"). the article's own words still come first.
 - a "she" or "he" is matched to the nearest likely person. usually right, not always.
+- teams, places and competitions can look like names (arsenal, real madrid, the premier league). a one-word name that's also a place or a club, and anything only the ai found that looks like one, only counts as a person if the article calls them "she", "he", "mr" and so on. a club "saying" something isn't enough.
+- image captions are read too, because they say who's in the picture and often give a full name the article shortens. people in a caption count as named, never as quoted, and photo credits are left out.
 - quotes with unusual wording get missed.
 - the article is found by looking for the biggest block of paragraph text, skipping menus, sidebars and blocks that are mostly links. an unusual page layout can still fool it.
 - authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed, and an author's gender is often a name guess too.
@@ -128,7 +130,7 @@ data/LICENSE-GFDL.txt        the licence for the file above
 
 - names are a guess about probability, not a fact about a person. registered sex at birth isn't gender, and gender isn't binary.
 - the lists are mostly american, european and asian. there's very little from africa, and many chinese, yoruba and japanese given names are missing (wei, xiaoming, olu, yuki). some of those are unisex anyway, so "unknown" is often the honest answer.
-- a first name only counts when it's a first name. a surname alone is never guessed.
+- a first name only counts when it's a first name. when an article only ever gives someone one name ("gabriel"), that name is guessed from if the lists know it as a first name, so a surname on its own ("mbappe") usually isn't. a single name that's also a place or a club (chelsea, india, madrid) is never guessed from: on its own it's as likely to be the club or the country. with a surname ("chelsea clinton") it's a first name as usual.
 
 a woman gendered by her name counts the same as one gendered by the text when the article is scored. this is an experiment, and the guess is usually right. the popup says how much of your total was guessed, so you can decide how much weight to put on it.
 

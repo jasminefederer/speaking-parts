@@ -16,6 +16,14 @@ SP.words = {
   // (names the data already calls unisex, like taylor, jordan and casey, aren't needed here.)
   neutralNames: ['sam', 'alex', 'max', 'jo', 'jess', 'nic', 'nat', 'sasha'],
 
+  // first names that are also places, clubs or companies. "Chelsea Clinton" is a woman, but
+  // "Chelsea" on its own is as likely to be the football club, and "India" the country. so
+  // when an article gives someone only one name and it's one of these, it isn't guessed from.
+  // with a surname ("India Hicks") the first name is guessed from as usual.
+  // hand-picked, so edit freely. the language library already knows most cities and
+  // countries; this list is for the ones it takes for first names.
+  alsoPlaces: ['chelsea', 'india', 'georgia', 'florence', 'paris', 'sydney', 'phoenix', 'austin', 'madison', 'brooklyn', 'dallas', 'chester', 'lincoln', 'preston', 'charlton', 'victoria', 'virginia', 'carolina', 'adelaide', 'regina', 'savannah', 'denver', 'devon', 'kent', 'albany', 'israel', 'jordan', 'chad', 'kenya', 'asia', 'africa', 'america', 'china', 'ireland', 'holland', 'lourdes', 'valencia', 'aston', 'everton', 'millwall', 'fulham', 'bournemouth', 'brentford', 'burnley', 'reading', 'derby', 'stoke', 'mercedes', 'ferrari', 'tiffany', 'harrods', 'mclaren', 'williams'],
+
   // words in an article that say someone isn't a woman or a man. "non-binary actor sam smith".
   // when one of these sits next to a name, the text has told us, and nothing else is guessed.
   identity: ['non-binary', 'nonbinary', 'enby', 'genderqueer', 'gender-queer', 'genderfluid', 'gender-fluid', 'agender', 'they/them'],

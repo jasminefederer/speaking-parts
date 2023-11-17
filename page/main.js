@@ -53,6 +53,12 @@ SP.run = async function (opts = {}) {
     }
   }
 
+  // people in image captions count as named (they're who you see), but a caption
+  // isn't anyone being quoted, so any speech found in one is dropped
+  const caps = article.captionRegions || []
+  const inCaption = (s) => caps.some((r) => s.start >= r.start && s.start < r.end)
+  for (const r of new Set([rulesReading, reading])) for (const p of r.people) p.speech = (p.speech || []).filter((s) => !inCaption(s))
+
   // 3
   SP.lookedUp = {}
   let verified = SP.verify(reading, body, nlp)

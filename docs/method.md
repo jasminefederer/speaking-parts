@@ -16,7 +16,7 @@ in order of trust:
 
 1. **the text says so.** pronouns that refer back to them (she, her, he, him), honorifics (ms, mrs, miss, mr, sir, dame, lady, lord), gendered nouns attached to them (mother, wife, actress, chairman, grandmother...). the words that did it get boxed too. drawn as a solid box.
 2. **a known public figure.** if the text doesn't say, but the person is on the hand-checked list (`data/people.js`) or, when the lookup is turned on in preferences, is the only person by that exact name on wikidata. drawn as a solid box, because it's about this person, not everyone with their first name. a public figure listed as non-binary stays ungendered. this comes after words like "non-binary" in the article, but before "they", so an article calling a known woman "they" still counts her as a woman.
-3. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed.
+3. **the name suggests it.** if the text never says, we fall back to the first name, using a free name list that ships inside the extension. drawn as a dotted box, and counted separately so the totals can say how much was guessed. someone the article only ever calls by one name ("gabriel") is guessed from that name, unless it's also a place or a club ("chelsea", "india"), which on its own is as likely to be the club or the country.
 4. **unknown.** unfamiliar name, or initials only, or the text uses they/them. drawn as a dashed box. not forced into either column.
 
 name guesses count the same as text-gendered people for the ladder (see decisions.md), but they're drawn differently and the popup always says how many people were gendered by the text, by name, or not at all. gender isn't binary and the machine's confidence isn't either. say so, lightly.
@@ -30,7 +30,7 @@ someone has a speaking part if the article gives them words:
 - direct quotes attributed to them ("...," she said / said patel / patel told the bbc)
 - reported speech with a speech verb (patel said that..., according to patel, patel argued, warned, added, explained...)
 
-being named is not speaking. being pictured is not speaking.
+being named is not speaking. being pictured is not speaking. image captions are read, so the people in them count as named (they're who you see), but nothing in a caption counts as speech. captions are read after the article, so they don't interrupt it: a caption naming a woman between "marsh said" and "she told the bbc" doesn't take marsh's "she".
 
 ## 4. how she's introduced
 
@@ -91,6 +91,8 @@ two readers produce the same output:
 - **plain javascript rules** when it can't, or when it fails
 
 both go through the same verifier: every name, pronoun, quote and framing phrase they return must be found in the page text, or it's thrown away. so the ai can't invent a quote and get a box for it.
+
+the ai also lists teams, places and competitions as people now and then ("arsenal", "real madrid", "premier league"). so someone only the ai found, whose name is one word, ends in a place or an organisation, or has a word like "league" or "cup" in it, only counts if the article genders them ("she", "mr", "his"). the rules reader gets the same check for one-word names that are places or clubs ("chelsea", "madrid") and names where every word is a place ("aston villa"). a name that starts with a first name ("helen marsh", "india hicks") is never taken for a place.
 
 in test mode both can run on the same page and the disagreements get logged. that's how we tune.
 

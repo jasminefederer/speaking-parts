@@ -30,6 +30,39 @@ const checks = [
   ['what the rules found still counts (helen speaks)', get('Helen Marsh').speaks],
   ['no ai reading: the rules on their own', SP.mergeReadings(rules, null) === rules],
 ]
+
+// teams, places and competitions the ai sometimes lists as people
+const t2 = 'Harbour Rovers beat Real Madrid in the Premier League. Arsenal said they were pleased. India Hicks watched from the stand, and Chelsea said she had never seen a better game. Valverdi limped off.'
+const at2 = (s) => { const i = t2.indexOf(s); return { start: i, end: i + s.length } }
+const person = (name, extra = {}) => { const w = name.split(' '); return { name, first: w.length > 1 ? w[0] : null, last: w[w.length - 1], mentions: [at2(name)], evidence: [], speech: [], through: [], looks: [], ...extra } }
+const ai2 = { reader: 'ai', unfound: [], people: [
+  person('Real Madrid'), person('Premier League'),
+  person('Arsenal', { speech: [{ ...at2('Arsenal said'), kind: 'reported' }] }), // clubs "say" things too
+  person('India Hicks'), person('Valverdi'),
+  person('Chelsea', { evidence: [{ ...at2('she'), word: 'she', gender: 'woman', kind: 'pronoun' }], speech: [{ ...at2('Chelsea said'), kind: 'reported' }] }),
+] }
+const v2 = SP.verify(SP.mergeReadings({ reader: 'rules', people: [] }, ai2), t2, nlp)
+const get2 = (n) => v2.people.find((p) => p.name === n)
+checks.push(
+  ['ai only: "Real Madrid" (every word a place) is dropped', !get2('Real Madrid')],
+  ['ai only: "Premier League" is dropped', !get2('Premier League')],
+  ['ai only: "Arsenal", one word, saying something but never gendered, is dropped', !get2('Arsenal')],
+  ['ai only: one word, never gendered ("Valverdi") is dropped', !get2('Valverdi')],
+  ['ai only: "India Hicks" (a place, then a surname) is kept', !!get2('India Hicks')],
+  ['ai only: "Chelsea" called "she" is kept, as a woman', get2('Chelsea') && get2('Chelsea').gender === 'woman'],
+)
+
+// one-word names, from the rules
+const v3 = SP.verify({ reader: 'rules', people: [
+  { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },
+  { name: 'Chelsea', first: null, last: 'Chelsea', mentions: [{ start: 22, end: 29 }], evidence: [], speech: [], through: [], looks: [] },
+] }, 'Gabriel headed it in. Chelsea lost.', nlp)
+const get3 = (n) => v3.people.find((p) => p.name === n)
+checks.push(
+  ['one name that is a first name ("Gabriel") is guessed from', get3('Gabriel') && get3('Gabriel').gender === 'man' && get3('Gabriel').how === 'name'],
+  ['one name that is also a club ("Chelsea"), never gendered, is dropped', !get3('Chelsea')],
+)
+
 let failed = 0
 for (const [label, ok] of checks) { if (!ok) failed++; console.log((ok ? 'PASS  ' : 'FAIL  ') + label) }
 console.log(failed ? `\n${failed} failed` : '\nall passed')

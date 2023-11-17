@@ -83,6 +83,8 @@ function tokenAfter(tokens, pos) {
 
 // the honorific words from every list, plus neutral titles that sit in front of names
 var ALL_HONORIFICS = new Set([...SP.words.honorifics.woman, ...SP.words.honorifics.man, 'dr', 'prof', 'professor', 'mx', 'rev', 'judge', 'justice', 'president', 'chancellor', 'minister', 'senator', 'sen', 'rep', 'gov', 'governor', 'mayor', 'officer', 'detective', 'det', 'inspector', 'sergeant', 'sgt', 'captain', 'capt', 'general', 'gen', 'colonel', 'col', 'coach', 'councillor', 'cllr'])
+// little words that can sit between a name and its verb: "Eisenkot has said", "she had also told"
+var AUX_GAP = '((has|have|had|also|later|then|previously|since|once|repeatedly|already|recently)\\s+){0,3}(\\w+ly\\s+)?'
 // first names that are also everyday capitalised words; we don't trust them alone
 var PARTICLES = new Set(['de', 'del', 'della', 'der', 'van', 'von', 'bin', 'bint', 'al', 'el', 'la', 'le', 'du', 'da', 'dos', 'di', 'ibn', 'ben', 'mac', 'st'])
 
@@ -133,6 +135,7 @@ SP.readWithRules = function (text, nlp) {
   //   an aside after a role   "The chancellor, Helen Marsh, said"
   //   a known first name      "Priya Shah"
   //   a speech verb before    "said Anshel Pfeffer"
+  //   the surname speaks later "Tobi Ashworth won it late on." ... "Ashworth told BBC Sport"
   const CAP = /^[A-ZÀ-Ö][a-zà-öø-ÿ'’\-]+$/
   for (let k = 0; k < tokens.length - 1; k++) {
     // collect a run of capitalised words separated only by spaces
@@ -157,7 +160,10 @@ SP.readWithRules = function (text, nlp) {
     const knownFirst = SP.guessFromName(group[0].raw, nlp) || nlp(group[0].raw).has('#FirstName')
     // a speech verb straight before: '"...," said Anshel Pfeffer'
     const saidBy = before && SP.words.reported.includes(before.w) && /^\s+$/.test(text.slice(before.end, group[0].start))
-    if (titled || speaks || aside || knownFirst || saidBy) addPerson(group)
+    // the surname on its own, somewhere else, straight before a speech verb
+    const surname = group[group.length - 1].raw.replace(/[’']s$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const surnameSpeaks = new RegExp('\\b' + surname + '\\s+' + AUX_GAP + '(' + SP.words.reported.join('|') + ')\\b').test(text)
+    if (titled || speaks || aside || knownFirst || saidBy || surnameSpeaks) addPerson(group)
   }
 
   function addPerson(words) {
@@ -342,7 +348,6 @@ SP.readWithRules = function (text, nlp) {
   // who is the subject sitting right before/after this verb token?
   // little words that can sit between a name and its verb: "Eisenkot has said", "she had also told"
   const AUX = new Set(['has', 'have', 'had', 'also', 'later', 'then', 'previously', 'since', 'once', 'repeatedly', 'already', 'recently'])
-  const AUX_GAP = '((has|have|had|also|later|then|previously|since|once|repeatedly|already|recently)\\s+){0,3}(\\w+ly\\s+)?'
   const NEXT_TO = new RegExp('^\\s*,?\\s*' + AUX_GAP + '$')                       // "Reeves said", "Reeves has said"
   const ASIDE = new RegExp('^\\s*,[^.;:!?“”"]{1,120},\\s*' + AUX_GAP + '$')         // "Dr Priya Shah, an economist at UCL, warned"
 

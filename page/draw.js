@@ -258,7 +258,11 @@ function whyNote(p, isAuthor) {
       ? `The article doesn't say, but this person is listed as non-binary ${where}, so they're counted as a person without a gender.`
       : `The article doesn't say, but ${pn.is.toLowerCase()} listed as a ${g} ${where}.`)
   } else if (p.how === 'name') {
-    lines.push(`The article doesn't say, so this is a guess from the first name. In the name lists, at least 95% of the people called ${p.first} are ${g === 'woman' ? 'women' : 'men'}.`)
+    const n = p.guessedFrom || p.first
+    const share = `In the name lists, at least 95% of the people called ${n} are ${g === 'woman' ? 'women' : 'men'}.`
+    lines.push(p.first
+      ? `The article doesn't say, so this is a guess from the first name. ${share}`
+      : `The article doesn't say, and only ever calls ${pn.obj} ${n}, so this is a guess from that name. ${share}`)
     if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
   } else if (they) {
     const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
@@ -441,11 +445,12 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // the small mark in the corner
 // ---------------------------------------------------------------------------
-// "written by a woman (guessed from her name)" / "written by a man and someone not gendered"
+// "written by a woman (guessed from her name)" / "written by a man and Umir Ifran (gender not known)"
+// when the gender isn't known, the name is given, so you can see who it read as the author
 function authorLine(authors) {
   if (!authors.length) return 'no author found'
   const one = (a) => {
-    if (a.gender === 'unknown') return 'someone not gendered'
+    if (a.gender === 'unknown') return `${a.name} (gender not known)`
     const guess = a.how === 'name' ? ` (guessed from ${a.gender === 'woman' ? 'her' : 'his'} name)` : ''
     return 'a ' + a.gender + guess
   }
@@ -610,7 +615,7 @@ function renderBox() {
     chip.append(make('b', '', SP.verdictWord(score)),
       count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
   } else {
-    // the full box, top to bottom: verdict, rung (if it didn't pass), who was quoted, their share of the words, the gap line if there is one, the author
+    // the full box, top to bottom: verdict, rung (if it didn't pass), who was named, who was quoted, their share of the words, the gap line if there is one, the author
     chip = make('div', 'chip full')
     const ctl = make('span', 'ctl')
     ctl.append(btn('shrink', '–', 'make it smaller'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
@@ -619,10 +624,11 @@ function renderBox() {
     // is a low bar (2 women and 7 men passes), so these say how balanced it really was.
     chip.append(ctl, make('b', '', SP.verdict(score)))
     if (!score.pass) chip.append(make('span', '', score.label))
-    const counted = make('span', 'hint gap-above', 'quoted: ' + countedText(c))
+    // everyone named (all the boxes on the page), then who of them was quoted
+    const named = make('span', 'hint gap-above', 'named: ' + countedText(score.counts.people))
     const sure = sureNote(score.counts.how)
-    if (sure) gloss(counted, sure, 'var(--unknown)')
-    chip.append(counted)
+    if (sure) gloss(named, sure, 'var(--unknown)')
+    chip.append(named, make('span', '', 'quoted: ' + countedText(c)))
     const words = wordsText(score.counts.words)
     if (words) chip.append(make('span', '', words))
     const gap = SP.gap(score.counts)

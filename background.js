@@ -145,8 +145,11 @@ async function lookupPeople(names) {
 async function lookupOne(name, signal) {
   const get = async (q) => (await fetch(API + q, { signal })).json()
   const found = await get('action=wbsearchentities&type=item&language=en&uselang=en&limit=10&search=' + encodeURIComponent(name))
-  // only exact matches on the name or one of its other names ("aliases")
-  const ids = [...new Set((found.search || []).filter((r) => r.match && r.match.text && r.match.text.toLowerCase() === name.toLowerCase()).map((r) => r.id))]
+  // only exact matches on the name or one of its other names ("aliases"). accents don't
+  // count: news sites often drop them, so "Arda Guler" has to match "Arda Güler"
+  const plain = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/ı/g, 'i').replace(/[øœ]/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/æ/g, 'ae').replace(/ß/g, 'ss') // letters with no accent to take off
+  const ids = [...new Set((found.search || []).filter((r) => r.match && r.match.text && plain(r.match.text) === plain(name)).map((r) => r.id))]
   if (!ids.length) return { gender: null }
   const data = await get('action=wbgetentities&props=claims|descriptions&languages=en&ids=' + ids.join('|'))
   const value = (e, prop) => ((e.claims || {})[prop] || []).map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id)

@@ -12,6 +12,7 @@ const WORLD = {
   'john smith': [human('Q4', 'Q6581097', 'a footballer', 'John Smith'), human('Q5x', 'Q6581097', 'a politician', 'John Smith')],
   'helen marsh': [{ id: 'Q6', label: 'Helen Marsh', description: 'a ship', ship: true }],
   'jenny reich': [human('Q7', 'Q6581072', 'a painter', 'Jenny Reichmann')], // not an exact match
+  'zoe yildiz': [human('Q8', 'Q6581072', 'a made-up footballer', 'Zoë Yıldız')], // the article drops the accents
 }
 const byId = {}
 for (const list of Object.values(WORLD)) for (const p of list) byId[p.id] = p
@@ -42,7 +43,7 @@ const ctx = vm.createContext({ chrome, fetch: fakeFetch, URL, AbortController, s
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8'), ctx)
 
 ;(async () => {
-  const got = await vm.runInContext('lookupPeople', ctx)(['Anshel Pfeffer', 'Suzie Navot', 'Sam Smith', 'John Smith', 'Helen Marsh', 'Jenny Reich', 'Nobody Atall'])
+  const got = await vm.runInContext('lookupPeople', ctx)(['Anshel Pfeffer', 'Suzie Navot', 'Sam Smith', 'John Smith', 'Helen Marsh', 'Jenny Reich', 'Zoe Yildiz', 'Nobody Atall'])
   const checks = [
     ['one person by that name, a man: found', got['anshel pfeffer'] && got['anshel pfeffer'].gender === 'man'],
     ['one person by that name, a woman: found, with a description', got['suzie navot'] && got['suzie navot'].gender === 'woman' && got['suzie navot'].description === 'Israeli legal scholar'],
@@ -50,6 +51,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'ut
     ['two people by that name: nothing (could be the wrong one)', !got['john smith']],
     ['an exact name that isn\'t a person (a ship): nothing', !got['helen marsh']],
     ['a near miss on the name: nothing', !got['jenny reich']],
+    ['the article drops the accents (Zoe Yildiz, Zoë Yıldız): found', got['zoe yildiz'] && got['zoe yildiz'].gender === 'woman'],
     ['nobody by that name: nothing', !got['nobody atall']],
     ['answers are kept, misses too', store.wikidata && 'john smith' in store.wikidata && 'anshel pfeffer' in store.wikidata],
   ]

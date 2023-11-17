@@ -49,7 +49,9 @@ SP.verify = function (reading, text, nlp) {
       while ((hit = re.exec(text.slice(from, to)))) identity.push({ start: from + hit.index, end: from + hit.index + hit[0].length, word: hit[0], gender: 'neutral', kind: 'they' })
     }
 
-    // decide gender
+    // decide gender. the name to guess from is the first name, or the only name an
+    // article gives ("Gabriel"), unless that name is also a place or a club
+    const guessName = SP.nameToGuess(p, nlp)
     let gender = 'unknown', how = 'none', kept = [], theyIgnored = 0
     const they = evidence.filter((e) => e.kind === 'they')
     const strong = evidence.filter((e) => e.kind === 'honorific' || e.kind === 'noun')
@@ -76,7 +78,7 @@ SP.verify = function (reading, text, nlp) {
     } else if (known) {
       if (known.gender !== 'nonbinary') gender = known.gender
       how = 'known'
-    } else if (identity.length || (they.length && !SP.guessFromName(p.first, nlp))) {
+    } else if (identity.length || (they.length && !SP.guessFromName(guessName, nlp))) {
       // the text says they're not a woman or a man ("non-binary"), or calls them "they" and
       // their name doesn't tell us either way: leave them ungendered, and box the words that show why
       kept = [...identity, ...they]
@@ -84,7 +86,7 @@ SP.verify = function (reading, text, nlp) {
       // a "they" straight after "said" is often a group ("Hughes said they would appeal"),
       // so on its own it doesn't override a name that tells us. the name decides, and we remember
       // the "they" so the hover note can say so.
-      const guess = SP.guessFromName(p.first, nlp)
+      const guess = SP.guessFromName(guessName, nlp)
       if (guess) { gender = guess; how = 'name'; theyIgnored = new Set(they.map((e) => e.start)).size }
     }
 
@@ -109,7 +111,10 @@ SP.verify = function (reading, text, nlp) {
     })
     const looks = (p.looks || []).filter((f) => inBounds(f) && same(slice(f), f.word) && SP.words.looks.includes(f.word.toLowerCase()))
 
-    people.push({ name: p.name, first: p.first, last: p.last, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0, theyIgnored })
+    // a name that could be a team, a place or an organisation has to look like a person (see looksLikePerson below)
+    if (!looksLikePerson(p, evidence, nlp)) { dropped.push({ name: p.name, why: p.fromAi ? 'only the ai found them, and nothing in the article shows they\'re a person' : 'one name that\'s also a place or a club, and nothing in the article shows they\'re a person' }); continue }
+
+    people.push({ name: p.name, first: p.first, last: p.last, guessedFrom: how === 'name' ? guessName : null, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0, theyIgnored })
   }
 
   // give each quote to whoever's speech sits right next to it, and count the
@@ -137,6 +142,47 @@ SP.verify = function (reading, text, nlp) {
   return { reader: reading.reader, people, dropped }
 }
 
+// teams, places and competitions can look like people: "Arsenal", "Real Madrid",
+// "Premier League", "Chelsea". so some names only count when the article genders them
+// somewhere ("she", "Mr", "his"). a speaking part isn't enough, because clubs and
+// companies "say" things too.
+//   - found by the rules: a one-word name that's also a place or a club ("Chelsea", "Madrid"),
+//     or a name where every word is a place ("Aston Villa", "Manchester United")
+//   - found only by the ai, which makes this mistake more: any one-word name, or one that
+//     ends in a place or an organisation, or has a word like "league" or "cup" in it
+// names that are also places are fine with a surname: "India Hicks", "Chelsea Clinton".
+function looksLikePerson(p, evidence, nlp) {
+  if (evidence.some((e) => e.gender === 'woman' || e.gender === 'man')) return true
+  const name = String(p.name || p.last || '').trim()
+  const words = name.split(/\s+/).filter(Boolean)
+  const PLACE = '(#Place|#Organization)' // the language library's tags for places, and for teams and companies
+  const terms = nlp ? nlp(name).terms() : null
+  // the library tags names like "Helen Marsh" as places too, so a name that starts with a
+  // first name is never taken for a place (unless that first name is "Chelsea", "India"...)
+  const startsWithName = words.length > 1 && !SP.words.alsoPlaces.includes(words[0].toLowerCase()) && !!(SP.guessFromName(words[0], nlp) || (nlp && nlp(words[0]).has('#FirstName')))
+  const placeLike = words.length === 1
+    ? SP.words.alsoPlaces.includes(name.toLowerCase()) || !!(terms && terms.has(PLACE))
+    : !startsWithName && !!(terms && terms.last().has(PLACE))
+  // found by the rules: "Aston Villa said" reads like a person, so a name where every word is a place is out too
+  if (!p.fromAi) return !(placeLike && (words.length === 1 || terms.filter((t) => t.has(PLACE)).length === terms.length))
+  if (words.length < 2) return false
+  if (words.some((w) => SP.words.notNames.includes(w.toLowerCase()))) return false
+  return !placeLike
+}
+
+// the name a gender can be guessed from: the first name, or, when the article only ever
+// gives one name ("Gabriel", "Rodrygo"), that one. but a single name that's also a place
+// or a club ("Chelsea", "India", "Madrid") isn't guessed from: on its own it's as likely
+// to be the club or the country. returns the name, or null.
+SP.nameToGuess = function (p, nlp) {
+  if (p.first) return p.first
+  const only = String(p.name || p.last || '').trim()
+  if (!only || /\s/.test(only)) return null
+  if (SP.words.alsoPlaces.includes(only.toLowerCase())) return null
+  if (nlp && nlp(only).has('(#Place|#Organization)')) return null
+  return only
+}
+
 function dedupe(spans) {
   const seen = new Set()
   return spans.filter((s) => { const k = s.start + ':' + s.end; if (seen.has(k)) return false; seen.add(k); return true })
@@ -157,7 +203,7 @@ SP.mergeReadings = function (rules, ai) {
   const people = rules.people.map((p) => ({ ...p, mentions: [...p.mentions], evidence: [...p.evidence], speech: [...p.speech] }))
   for (const a of ai.people) {
     const r = people.find((p) => fits(p, a))
-    if (!r) { people.push(a); continue }
+    if (!r) { people.push({ ...a, fromAi: true }); continue } // checked harder in SP.verify
     for (const m of a.mentions || []) if (!overlaps(r.mentions, m)) r.mentions.push(m)
     if (!r.speech.length) r.speech.push(...(a.speech || []))
     if (!r.evidence.length) r.evidence.push(...(a.evidence || []))

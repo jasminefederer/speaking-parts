@@ -12,7 +12,19 @@ globalThis.SP = globalThis.SP || {}
 
 // bits of a page that are never the article
 SP.NOT_ARTICLE = 'nav, aside, footer, form, button, figure, script, style, noscript, [role="complementary"], [aria-hidden="true"], [hidden]'
-SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|outbrain|taboola|sidebar|footer|signup|paywall|trending|popular|read-?next|up-?next|more-?stories|more-?from|also-?read|you-?may|you-?might|teaser|story-?list|right-?rail|side-?rail)/i
+SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|outbrain|taboola|sidebar|footer|signup|paywall|trending|popular|read-?next|up-?next|more-?stories|more-?from|also-?read|you-?may|you-?might|teaser|story-?list|right-?rail|side-?rail|visually-?hidden|sr-only|screen-?reader)/i
+
+// image captions. the picture and its credit are never the article, but the caption says
+// who's in the picture, and often gives a full name ("Kylian Mbappe celebrates") where
+// the article only says "Mbappe". so captions are read: people in them count as named
+// (they're who you see), but nobody is quoted in one (main.js drops any speech found there).
+SP.CAPTION = 'figcaption, [class*="caption" i]'
+// the label screen readers hear before a caption ("Image caption,"), when it isn't hidden by a class
+var CAPTION_LABEL = /^\s*(image|photo|picture|video)\s+caption\s*,?\s*$/i
+// where the credit starts: "Image source, Getty Images", "Photograph: Jane Doe/Reuters".
+// a photographer isn't someone in the story, so the caption is read up to here.
+var CAPTION_CREDIT = /^\s*((image|photo|picture|video)\s+(source|credit)\b|(photograph|photo|picture|credit|copyright)\s*[:,]|(getty images|pa media|reuters|afp|ap photo|shutterstock|alamy)\b)/i
+var CREDIT_INSIDE = /\s(image source|image credit|photograph|photo|picture|credit|copyright)\s*[:,]/i
 
 function paragraphText(el) {
   let n = 0
@@ -55,10 +67,12 @@ function pickRoot(doc) {
   return best
 }
 
-function skip(el, root) {
+// caption: this is an image caption, so the figure around it and the word "caption" are fine
+function skip(el, root, caption) {
   for (let e = el; e && e !== root; e = e.parentElement) {
-    if (e.matches(SP.NOT_ARTICLE)) return true
-    if (SP.NOT_ARTICLE_NAMES.test((typeof e.className === 'string' ? e.className : '') + ' ' + e.id)) return true
+    if (e.matches(SP.NOT_ARTICLE) && !(caption && e.matches('figure'))) return true
+    const names = (typeof e.className === 'string' ? e.className : '') + ' ' + e.id
+    if (SP.NOT_ARTICLE_NAMES.test(caption ? names.replace(/caption/gi, '') : names)) return true
   }
   return false
 }
@@ -155,8 +169,9 @@ SP.findArticle = function (doc) {
   const authorEls = authorElements(root)
 
   // the paragraphs, headings and quotes inside it, skipping containers that hold other blocks
-  const BLOCKS = 'h1, h2, h3, h4, p, blockquote, li'
+  const BLOCKS = 'h1, h2, h3, h4, p, blockquote, li, figcaption'
   const authorBlocks = new Set()
+  const captionBlocks = new Set()
   const blocks = [...root.querySelectorAll(BLOCKS)].filter((b) => {
     if (b.querySelector(BLOCKS)) return false
     if (!b.getClientRects().length) return false // hidden
@@ -167,31 +182,46 @@ SP.findArticle = function (doc) {
     if (inAuthor || (/^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
     // mostly link text: a headline pointing at another story, not this one
     if (linkShare(b) > 0.6) return false
-    return !skip(b, root)
+    const caption = !!b.closest(SP.CAPTION)
+    if (caption) captionBlocks.add(b)
+    return !skip(b, root, caption)
   })
 
   // bylines that aren't inside a paragraph (a span or div) get added after the article
   const extras = authorEls.filter((a) => a.textContent.trim() && !blocks.some((b) => b.contains(a) || a.contains(b)))
   for (const a of extras) { blocks.push(a); authorBlocks.add(a) }
+  // captions are read after the article, so they don't break its flow: in
+  // 'Marsh said... [a caption naming another woman] "...," she told the BBC',
+  // the "she" is still marsh's
+  blocks.sort((a, b) => captionBlocks.has(a) - captionBlocks.has(b))
 
   let text = ''
   const map = [] // [{node, start}] where each page text node starts in `text`
   const authorRegions = []
+  const captionRegions = []
   for (const block of blocks) {
     if (text) text += '\n\n'
     const isAuthor = authorBlocks.has(block)
+    const isCaption = captionBlocks.has(block)
     const blockStart = text.length
     const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT)
     while (walker.nextNode()) {
       const node = walker.currentNode
-      if (!isAuthor && skip(node.parentElement, block)) continue
+      if (!isAuthor && skip(node.parentElement, block, isCaption)) continue
+      if (isCaption && CAPTION_LABEL.test(node.nodeValue)) continue
+      if (isCaption && CAPTION_CREDIT.test(node.nodeValue)) break // the rest is the credit
       if (isAuthor && node.parentElement.closest('script, style, noscript')) continue
+      // a credit can also follow the caption in the same run of text: "Rita Okafor at the
+      // depot. Photograph: Jane Snapper/Reuters". then only the part before it is read
+      const credit = isCaption ? node.nodeValue.search(CREDIT_INSIDE) : -1
       map.push({ node, start: text.length })
       // line breaks inside a paragraph are just html formatting: swap them
       // for spaces (same length, so the positions still line up)
-      text += node.nodeValue.replace(/[\n\r\t]/g, ' ')
+      text += (credit >= 0 ? node.nodeValue.slice(0, credit) : node.nodeValue).replace(/[\n\r\t]/g, ' ')
+      if (credit >= 0) break
     }
     if (isAuthor && text.length > blockStart) authorRegions.push({ start: blockStart, end: text.length, kinds: ['page'] })
+    if (isCaption) captionRegions.push({ start: blockStart, end: text.length })
   }
 
   return {
@@ -199,6 +229,7 @@ SP.findArticle = function (doc) {
     text,
     map,
     authorRegions, // spans of `text` that belong to the author
+    captionRegions, // spans of `text` that are image captions
     authorHints: authorHints(doc, root.closest('main, [role="main"]') || root.parentElement || root), // names the page's metadata gives, with their source
     url: location.href.split('#')[0],
     host: location.hostname.replace(/^www\./, ''),
