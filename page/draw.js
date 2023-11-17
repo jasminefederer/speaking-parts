@@ -59,6 +59,11 @@ var CSS = `
 
 .scan { position: absolute; height: 1.5px; pointer-events: none; background: var(--woman);
   box-shadow: 0 0 12px var(--woman), 0 0 2px var(--woman); }
+/* the scanner's wake: a soft band of light trailing the line, like a photocopier's lamp.
+   above the line while it moves down, below it on the way back up. */
+.scan::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 120px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--woman) 16%, transparent)); }
+.scan.up::before { bottom: auto; top: 100%; background: linear-gradient(to top, transparent, color-mix(in srgb, var(--woman) 16%, transparent)); }
 .scan span { position: absolute; right: 0; top: 4px; font: 9px/1 var(--mono); letter-spacing: .04em;
   padding: 2px 4px; background: var(--woman); color: var(--on); white-space: nowrap; }
 
@@ -167,6 +172,9 @@ function bounds(root) {
   return { top: r.top + scrollY, left: r.left + scrollX, width: r.width, height: r.height }
 }
 
+// slow at the ends, quicker in the middle, so the line glides instead of ticking
+var ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2)
+
 // ---------------------------------------------------------------------------
 // while a reader is thinking, the line keeps sweeping
 // ---------------------------------------------------------------------------
@@ -183,10 +191,14 @@ SP.startReading = function (article, label) {
   const loop = (t) => {
     if (!running) return
     const b = bounds(article.root)
-    const k = ((t - t0) % 2600) / 2600
+    // slowly down the article and back up, like a scanner bed, until the reading is done
+    const phase = ((t - t0) / 3600) % 2
+    const k = ease(phase < 1 ? phase : 2 - phase)
+    scan.classList.toggle('up', phase >= 1)
     scan.style.left = b.left + 'px'
     scan.style.width = b.width + 'px'
     scan.style.top = b.top + k * b.height + 'px'
+    scan.firstChild.textContent = label + '.'.repeat(1 + (Math.floor((t - t0) / 450) % 3))
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
@@ -376,7 +388,8 @@ SP.reveal = function (article, verified, score, view) {
   const els = build(article, marks, false)
   const b = bounds(article.root)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const duration = reduced ? 0 : Math.max(1600, Math.min(4200, 1200 + b.height / 3))
+  // one slow pass, about 600px a second, never quicker than 3.5s or slower than 8s
+  const duration = reduced ? 0 : Math.max(3500, Math.min(8000, b.height * 1.6))
 
   const scan = document.createElement('div')
   scan.className = 'scan'
@@ -387,14 +400,15 @@ SP.reveal = function (article, verified, score, view) {
   const t0 = performance.now()
   const frame = (t) => {
     if (!running) return
-    const k = duration ? Math.min(1, (t - t0) / duration) : 1
+    const k = duration ? ease(Math.min(1, (t - t0) / duration)) : 1
     const y = b.top + k * b.height
     scan.style.left = b.left + 'px'
     scan.style.width = b.width + 'px'
     scan.style.top = y + 'px'
     let seen = 0
     for (const e of els) if (e.y <= y) { e.el.classList.add('on'); seen++ }
-    scan.firstChild.textContent = `reading · ${verified.reader} · ${Math.round((seen / Math.max(1, els.length)) * people)} people`
+    const found = Math.round((seen / Math.max(1, els.length)) * people)
+    scan.firstChild.textContent = `scanning · ${found} ${found === 1 ? 'person' : 'people'} found`
     if (k < 1) requestAnimationFrame(frame)
     else { setTimeout(() => scan.remove(), 300); SP.chip(article, verified, score, false, view) }
   }

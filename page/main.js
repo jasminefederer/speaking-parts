@@ -38,7 +38,7 @@ SP.run = async function (opts = {}) {
   // 2
   const aiStatus = choice === 'rules' ? 'off' : await SP.ai.status()
   const useAi = aiStatus === 'available'
-  if (mode === 'show') SP.startReading(article, useAi ? 'reading · ai + rules' : 'reading · rules')
+  if (mode === 'show') SP.startReading(article, 'scanning')
 
   // the rules always read the whole article. the ai, if it's there, adds what they missed.
   // (the ai on its own missed most of the people in a long politics article: see docs/decisions.md)
