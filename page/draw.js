@@ -59,11 +59,6 @@ var CSS = `
 
 .scan { position: absolute; height: 1.5px; pointer-events: none; background: var(--woman);
   box-shadow: 0 0 12px var(--woman), 0 0 2px var(--woman); }
-/* the scanner's wake: a soft band of light trailing the line, like a photocopier's lamp.
-   above the line while it moves down, below it on the way back up. */
-.scan::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 120px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--woman) 16%, transparent)); }
-.scan.up::before { bottom: auto; top: 100%; background: linear-gradient(to top, transparent, color-mix(in srgb, var(--woman) 16%, transparent)); }
 .scan span { position: absolute; right: 0; top: 4px; font: 9px/1 var(--mono); letter-spacing: .04em;
   padding: 2px 4px; background: var(--woman); color: var(--on); white-space: nowrap; }
 
@@ -194,7 +189,6 @@ SP.startReading = function (article, label) {
     // slowly down the article and back up, like a scanner bed, until the reading is done
     const phase = ((t - t0) / 3600) % 2
     const k = ease(phase < 1 ? phase : 2 - phase)
-    scan.classList.toggle('up', phase >= 1)
     scan.style.left = b.left + 'px'
     scan.style.width = b.width + 'px'
     scan.style.top = b.top + k * b.height + 'px'
