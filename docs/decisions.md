@@ -247,3 +247,6 @@ the description in `manifest.json` (what chrome shows on chrome://extensions and
 
 **2026-12-10. the description uses a colon and "gets quoted".**
 the description is one thought with a list after it, so the full stop became a colon. "who speaks" could read as "who talks to each other", which is the film test, so it's now "who gets quoted", which is what the test counts. the readme's opening line matches.
+
+**2026-12-10. version back to 0.1.0.**
+the manifest said 0.2.0 since the version was shown in the popup footer (since removed). the first commit had 0.1.0, which is the version the extension was first tested under in chrome, so it's back to 0.1.0 until there's a release to version against.

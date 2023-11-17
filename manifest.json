@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Speaking Parts",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "a bechdel-inspired test for the news: who gets quoted, who is only spoken about, and how they're introduced.",
   "minimum_chrome_version": "138",
   "action": {
