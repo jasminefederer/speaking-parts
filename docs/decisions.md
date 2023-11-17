@@ -296,3 +296,6 @@ also, a capitalised pair with no other clue is now taken as a person when its su
 
 **2026-12-10. no trail behind the scan line.**
 the soft band of colour that followed the line looked muddy, so it's gone. the line is a single glowing line again, still slow and eased, still saying "scanning…" and then counting the people it finds.
+
+**2026-12-10. "the beautiful game" isn't about anyone's looks.**
+a football piece had jose mourinho marked "described by looks". the rule for tabloid stand-ins ("the blonde said…", "the stunning brunette, 34,…") took "the beautiful" in "what the beautiful game should be" as one, and gave it to the last person named. now a looks word that describes the noun straight after it ("the beautiful game", "the blonde wig") isn't a stand-in for a person, while "the blonde said" and "the blonde actress" still are. the word after it is read in its phrase, because the language library takes "game" on its own for a verb.

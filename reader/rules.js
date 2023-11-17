@@ -319,6 +319,9 @@ SP.readWithRules = function (text, nlp) {
   const generic = new Set(['woman', 'women', 'man', 'men', 'girl', 'boy', 'lady', 'gentleman'])
   const heads = new Set([...SP.words.nouns.woman, ...SP.words.nouns.man, ...SP.words.looks].filter((w) => !generic.has(w)))
   const epithets = [] // {phrase tokens, person}
+  // is the word after "the beautiful" a noun it describes? read in its phrase, since a word
+  // on its own can mislead ("game" alone reads as a verb, "the beautiful game" doesn't)
+  const describes = (the, next) => { const last = nlp(text.slice(the.start, next.end)).terms().last(); return last.has('#Noun') && !last.has('#Pronoun') }
   for (let k = 0; k < tokens.length; k++) {
     if (tokens[k].w !== 'the' || inQuote(tokens[k].start)) continue
     for (let j = k + 1; j <= Math.min(k + 3, tokens.length - 1); j++) {
@@ -326,6 +329,9 @@ SP.readWithRules = function (text, nlp) {
       if (!heads.has(tokens[j].w)) continue
       const next = tokens[j + 1]
       if (next && (next.w === 'of' || /^[A-Z]/.test(next.raw)) && /^\s+$/.test(text.slice(tokens[j].end, next.start))) break
+      // a looks word describing the thing after it isn't a stand-in for a person: "the
+      // beautiful game", "the blonde wig". carry on to that word: "the blonde actress" still counts
+      if (!SP.genderOfWord(tokens[j].w, 'nouns') && next && /^\s+$/.test(text.slice(tokens[j].end, next.start)) && describes(tokens[k], next)) continue
       const phrase = tokens.slice(k + 1, j + 1)
       const g = SP.genderOfWord(tokens[j].w, 'nouns')
       // "the mum-of-two" is resolved like "she"; "the blonde" (no gender) goes to whoever was named last

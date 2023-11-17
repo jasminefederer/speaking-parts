@@ -90,6 +90,10 @@ const more = [
   ['jean (95% girls in the us, a man\'s name in france): not guessed', () => SP.guessFromName('Jean', nlp) === null],
   ['helen (at least 95% in the us): guessed, from the us list', () => SP.nameSource('Helen').list === 'us'],
   ['andrea (a woman in the us, a man in italy): not guessed', () => SP.guessFromName('Andrea', nlp) === null],
+  // "described by looks": a looks word standing in for a name, not one describing a thing
+  ['"the beautiful game" is not about the man named before it', () => read('Jose Mourinho was praised. It was more true to what the beautiful game should be.').people[0].looks.length === 0],
+  ['"the blonde said" still is', () => read('Chloe Dunn was spotted at the launch. The blonde said she loved it.').people[0].looks.length === 1],
+  ['"the blonde actress" still is', () => read('Chloe Dunn was spotted at the launch. The blonde actress wore a red dress.').people[0].looks.length === 1],
   // which person a surname on its own means (SP.pickSurname). made-up people, shaped like wikidata's answers
   ['a surname, one person far better known (317 against 13): them', () => { const p = SP.pickSurname([c('Vlado Pratin', 'man', 'a president', 317), c('Spiro Pratin', 'man', 'a chef', 13)], 'Pratin met the envoys.'); return p && p.label === 'Vlado Pratin' && p.why === 'fame' }],
   ['a surname, two well known, a match report: the footballer, from what the article is about', () => { const p = SP.pickSurname(KANES, 'Kain scored twice before half-time, and the striker now has 20 league goals.'); return p && p.label === 'Harrison Kain' && p.gender === 'man' && p.why === 'context' }],
