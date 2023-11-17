@@ -91,7 +91,7 @@ async function main() {
   }
 
   // forget my reading: a button that asks first, in the panel, with yes / cancel
-  const ask = (open) => { $('forget-ask').hidden = !open; $('forget').hidden = open }
+  const ask = (open) => { $('forget-ask').classList.toggle('off', !open); $('forget-btn').classList.toggle('off', open) }
   $('forget').onclick = () => ask(true)
   $('forget-no').onclick = () => ask(false)
   $('forget-yes').onclick = async () => {
@@ -126,7 +126,7 @@ function renderTotal(ledger) {
     table.append(add('span', ''), add('span', 'w', 'women'), add('span', 'm', 'men'))
     for (const [label, w, m, title] of t.rows) {
       const l = add('span', 'label', label)
-      if (title) l.title = title
+      if (title) l.dataset.gloss = title
       table.append(l, add('span', 'n', w), add('span', 'n', m))
     }
     box.append(table)
@@ -162,10 +162,10 @@ function totals(ledger) {
 
   const head = `${n} article${n === 1 ? '' : 's'} read · ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
   const rows = []
-  if (spAll) rows.push(['quoted', pct(sp.woman, spAll), pct(sp.man, spAll), 'share of the people quoted. the rest are not gendered.'])
-  if (wAll) rows.push(['quoted words', pct(w.woman, wAll), pct(w.man, wAll), 'share of the words in quotes'])
-  if (named.woman || named.man) rows.push(['got to speak', of(sp.woman, named.woman), of(sp.man, named.man), 'how many of the people named were quoted'])
-  if (framed('woman') || framed('man')) rows.push(['framed', of(framed('woman'), named.woman), of(framed('man'), named.man), "introduced through someone else (someone's wife, mother...) or by their looks"])
+  if (spAll) rows.push(['quoted', pct(sp.woman, spAll), pct(sp.man, spAll), 'Women and men as a share of everyone quoted. The rest have no gender here.'])
+  if (wAll) rows.push(['quoted words', pct(w.woman, wAll), pct(w.man, wAll), 'Women and men as a share of all the words in quotes.'])
+  if (named.woman || named.man) rows.push(['got to speak', of(sp.woman, named.woman), of(sp.man, named.man), 'Of the women named, how many were quoted. Same for the men.'])
+  if (framed('woman') || framed('man')) rows.push(['framed', of(framed('woman'), named.woman), of(framed('man'), named.man), "Women and men who were introduced through someone else (as a wife or mother, say) or by their looks."])
   return { head, rows }
 }
 
@@ -211,3 +211,63 @@ async function startAiDownloadIfNeeded() {
     $('reader').textContent = "the download didn't start. reading with the rules."
   }
 }
+
+// ---------------------------------------------------------------------------
+// hover notes. the same instant black readout as on the page (not the browser's slow
+// grey tooltip): anything with a data-gloss gets one. it's joined to what you point at
+// by a dotted line, and its text types itself in (all at once if you've asked for less motion).
+// ---------------------------------------------------------------------------
+let glossEl = null, glossFor = null, glossTimer = null
+
+function hideGloss() {
+  clearInterval(glossTimer)
+  if (glossEl) glossEl.remove()
+  glossEl = glossFor = null
+}
+
+// where an element is inside the body, in the body's own units (so it still works when the popup is zoomed for larger text)
+function placeIn(el, root) {
+  let x = 0, y = 0
+  for (let e = el; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop }
+  return { x, y }
+}
+
+function showGloss(target) {
+  hideGloss()
+  const text = target.dataset.gloss
+  if (!text) return
+  glossFor = target
+  const g = document.createElement('div')
+  g.className = 'gloss'
+  g.textContent = text // all of it first, to measure it
+  document.body.appendChild(g)
+  const t = placeIn(target, document.body), tw = target.offsetWidth, th = target.offsetHeight
+  const gw = g.offsetWidth, gh = g.offsetHeight, bw = document.body.offsetWidth, bh = Math.max(document.body.offsetHeight, document.body.scrollHeight)
+  // below the thing if there's room in the popup, above if not
+  const below = t.y + th + 10 + gh < bh
+  const left = Math.max(6, Math.min(bw - gw - 6, t.x))
+  g.classList.toggle('up', !below)
+  g.style.left = left + 'px'
+  g.style.top = (below ? t.y + th + 10 : t.y - 10 - gh) + 'px'
+  g.style.setProperty('--x', Math.max(4, Math.min(gw - 8, t.x + Math.min(tw, 24) / 2 - left)) + 'px')
+  glossEl = g
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  g.style.width = gw + 'px'
+  g.style.height = gh + 'px'
+  let i = 0
+  g.textContent = ''
+  glossTimer = setInterval(() => {
+    i += 4
+    g.textContent = text.slice(0, i)
+    if (i >= text.length) clearInterval(glossTimer)
+  }, 16)
+}
+
+document.addEventListener('pointerover', (e) => {
+  const t = e.target.closest && e.target.closest('[data-gloss]')
+  if (t && t !== glossFor) showGloss(t)
+})
+document.addEventListener('pointerout', (e) => {
+  if (glossFor && !(e.relatedTarget && glossFor.contains(e.relatedTarget))) hideGloss()
+})
+document.addEventListener('pointerdown', hideGloss)

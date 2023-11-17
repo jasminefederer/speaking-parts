@@ -567,7 +567,7 @@ function renderBox() {
   const btn = (name, text, title) => {
     const a = make('a', '', text)
     a.dataset.act = name
-    a.title = title
+    gloss(a, title, 'var(--unknown)') // the same instant readout as everywhere else, not the browser's tooltip
     return a
   }
   // "2 women speak", "1 man speaks", "3 people with no gender speak"

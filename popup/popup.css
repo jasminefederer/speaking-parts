@@ -2,9 +2,9 @@
 
 /* night is the default. day swaps the dark for light, and the acid yellow for a deeper aquamarine
    (yellow vanishes on white). with no saved choice it follows the computer's light/dark setting. */
-:root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; --flag: #ff6a3d; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="night"]) { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --flag: #d9480f; } }
-:root[data-theme="day"] { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; --flag: #d9480f; }
+:root { --bg: #0c0c0b; --ink: #ecebe4; --dim: #8b8a83; --rule: #2a2a27; --woman: #e4ff3a; --man: #a58cff; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="night"]) { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; } }
+:root[data-theme="day"] { --bg: #fafaf7; --ink: #0c0c0b; --dim: #6b6a63; --rule: #dcdbd3; --woman: #008a6e; --man: #6e4fe0; }
 * { box-sizing: border-box; }
 body {
   margin: 0; width: 300px; padding: 14px 16px 12px;
@@ -75,10 +75,12 @@ body { position: relative; min-height: 380px; }
 /* buttons: outlined, plain. the one that deletes is orange */
 .btn { background: none; color: var(--ink); border: 1px solid var(--dim); padding: 5px 10px; font: inherit; cursor: pointer; }
 .btn:hover { border-color: var(--ink); }
-.btn.danger { color: var(--flag); border-color: var(--flag); }
-.btn.danger:hover { background: var(--flag); color: var(--bg); }
+.btn.danger { color: var(--woman); border-color: var(--woman); }
+.btn.danger:hover { background: var(--woman); color: var(--bg); }
 .btns { display: flex; gap: 8px; }
-#forget-ask[hidden], #forget[hidden] { display: none; }
+.swap { display: grid; }
+.swap > * { grid-area: 1 / 1; }
+.swap .off { visibility: hidden; }
 
 #reader:empty { display: none; }
 
@@ -97,6 +99,13 @@ body { transition: width .3s ease; }
 .tally .w { color: var(--woman); }
 .tally .m { color: var(--man); }
 .tally .label { color: var(--dim); }
-.tally .label[title] { cursor: help; }
 .tally .n { text-align: right; }
 .panel .sub.first { margin-top: 0; }
+
+/* hover notes: a black readout joined to what you point at by a dotted line, same as on the page */
+.gloss { position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: 240px; white-space: pre-line; text-align: left;
+  font-size: 10px; line-height: 1.5; letter-spacing: .02em; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--dim); box-shadow: 0 6px 18px rgba(0,0,0,.35); padding: 6px 8px; }
+.gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--dim); }
+.gloss.up::before { top: auto; bottom: -11px; }
+.tally .label[data-gloss] { cursor: help; }
