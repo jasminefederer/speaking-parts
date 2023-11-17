@@ -258,11 +258,25 @@ function whyNote(p, isAuthor) {
       ? `The article doesn't say, but this person is listed as non-binary ${where}, so they're counted as a person without a gender.`
       : `The article doesn't say, but ${pn.is.toLowerCase()} listed as a ${g} ${where}.`)
   } else if (p.how === 'name') {
-    const n = p.guessedFrom || p.first
-    const share = `In the name lists, at least 95% of the people called ${n} are ${g === 'woman' ? 'women' : 'men'}.`
-    lines.push(p.first
-      ? `The article doesn't say, so this is a guess from the first name. ${share}`
-      : `The article doesn't say, and only ever calls ${pn.obj} ${n}, so this is a guess from that name. ${share}`)
+    if (p.lookedUpAs) {
+      // a surname on its own, looked up on wikidata: say who it took them for, so a wrong match shows
+      const k = p.lookedUpAs
+      const who = `${k.label}${k.description ? ` (${k.description})` : ''}`
+      lines.push(k.why === 'context'
+        ? `The article only ever says "${p.name}", so this is a guess. Of the well-known people called ${p.name} on Wikidata, ${who} is the one whose work fits this article, and is listed as a ${g}.`
+        : `The article only ever says "${p.name}", so this is a guess. The best-known person called ${p.name} on Wikidata is ${who}, who is listed as a ${g}.`)
+    } else {
+      const n = p.guessedFrom || p.first
+      const src = SP.nameSource(n) || {}
+      const many = g === 'woman' ? 'women' : 'men', ones = g === 'woman' ? "woman's" : "man's"
+      const share = src.list === 'us' ? `In US birth records, at least 95% of the people called ${n} are ${many}.`
+        : src.list === 'agreed' ? `In US birth records, at least 90% of the people called ${n} are ${many}, and a list of names from around 50 countries agrees.`
+        : src.list === 'world' ? `A list of names from around 50 countries gives ${n} as a ${ones} name.`
+        : `It's known as a ${ones} name.`
+      lines.push(p.first
+        ? `The article doesn't say, so this is a guess from the first name. ${share}`
+        : `The article doesn't say, and only ever calls ${pn.obj} ${n}, so this is a guess from that name. ${share}`)
+    }
     if (p.theyIgnored) lines.push(`The article also uses "they" after this name, which could mean a group of people, so the first name decided.`)
   } else if (they) {
     const said = (p.evidence || []).map((e) => e.word.toLowerCase()).find((w) => !/^(they|them|their|themselves|themself)$/.test(w))
@@ -552,7 +566,7 @@ function sureNote(how) {
   const parts = []
   if (how.text) parts.push(`known from the article's own words for ${n(how.text)}`)
   if (how.known) parts.push(`looked up as a public figure for ${n(how.known)}`)
-  if (how.name) parts.push(`guessed from a first name for ${n(how.name)}`)
+  if (how.name) parts.push(`guessed from a name for ${n(how.name)}`)
   if (how.none) parts.push(`unknown for ${n(how.none)}`)
   if (!parts.length) return ''
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]

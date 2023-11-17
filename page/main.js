@@ -67,12 +67,25 @@ SP.run = async function (opts = {}) {
   // turned that on. only their names go out. then the same reading is checked again.
   if (settings.wikidata && chrome.runtime && chrome.runtime.sendMessage) {
     const open = (p) => (p.how === 'name' || p.how === 'none') && p.first && p.last && !SP.knownPerson(p)
-    const names = [...new Set([...verified.people, ...authors].filter(open).map((p) => p.first + ' ' + p.last))]
+    // and people the article only ever calls by their surname ("Putin"), when nothing else tells. at most 10 a page
+    const alone = (p) => p.how === 'none' && !p.first && p.name && !/\s/.test(p.name) && !SP.knownPerson(p)
+    const names = [...new Set([
+      ...[...verified.people, ...authors].filter(open).map((p) => p.first + ' ' + p.last),
+      ...verified.people.filter(alone).slice(0, 10).map((p) => p.name),
+    ])]
     if (names.length) {
       try {
         const res = await chrome.runtime.sendMessage({ type: 'wikidata', names })
         if (res && res.people && Object.keys(res.people).length) {
           SP.lookedUp = res.people
+          // a surname on its own comes back as a few well-known people: pick the one this
+          // article means, here on this computer, or nobody
+          for (const [k, e] of Object.entries(SP.lookedUp)) {
+            if (!e.candidates) continue
+            const pick = SP.pickSurname(e.candidates, body)
+            if (pick) SP.lookedUp[k] = { ...pick, source: 'wikidata', bySurname: true }
+            else delete SP.lookedUp[k]
+          }
           verified = SP.verify(reading, body, nlp)
         }
       } catch (e) { /* no answer: carry on without it */ }
@@ -82,7 +95,7 @@ SP.run = async function (opts = {}) {
   for (const a of authors) {
     if (a.how !== 'name' && a.how !== 'none') continue
     const k = SP.knownPerson(a)
-    if (k) { a.gender = k.gender === 'nonbinary' ? 'unknown' : k.gender; a.how = 'known' }
+    if (k && !k.bySurname) { a.gender = k.gender === 'nonbinary' ? 'unknown' : k.gender; a.how = 'known' }
   }
 
   // 4

@@ -105,9 +105,10 @@ async function syncAuto() {
 // 4. wikidata --------------------------------------------------------------------
 // when an article doesn't say whether someone is a woman or a man, and you've turned
 // this on in preferences, their name is looked up on wikidata (public, free to reuse).
-// only names are sent, never the article or its address. a name counts only if exactly
-// one person on wikidata has that exact name, so a common name never picks the wrong
-// person. answers are kept for 30 days, so each name is looked up once.
+// only names are sent, never the article or its address. a full name counts only if
+// exactly one person on wikidata has that exact name, so a common name never picks the
+// wrong person. a surname on its own ("Putin") works differently: see lookupSurname.
+// answers are kept for 30 days, so each name is looked up once.
 const WIKIDATA = 'https://www.wikidata.org/*'
 const API = 'https://www.wikidata.org/w/api.php?format=json&'
 // wikidata's "sex or gender": female and trans woman -> woman, male and trans man -> man.
@@ -126,37 +127,68 @@ async function lookupPeople(names) {
   const { settings = {}, wikidata = {} } = await chrome.storage.local.get(['settings', 'wikidata'])
   if (!settings.wikidata || !(await chrome.permissions.contains({ origins: [WIKIDATA] }))) return {}
   const now = Date.now()
-  const todo = names.map((n) => n.trim()).filter((n) => n && !(wikidata[n.toLowerCase()] && now - wikidata[n.toLowerCase()].at < KEEP_FOR))
+  // kept answers count for 30 days. a surname kept in an older shape (without its list of people) is looked up again
+  const fresh = (n) => { const e = wikidata[n.toLowerCase()]; return e && now - e.at < KEEP_FOR && (/\s/.test(n) || e.candidates) }
+  const todo = names.map((n) => n.trim()).filter((n) => n && !fresh(n))
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 6000) // never hold up the scan for long
   await Promise.all(todo.map(async (name) => {
-    try { wikidata[name.toLowerCase()] = { ...(await lookupOne(name, stop.signal)), at: now } } catch (e) { /* try again next time */ }
+    try { wikidata[name.toLowerCase()] = { ...(await (/\s/.test(name) ? lookupOne : lookupSurname)(name, stop.signal)), at: now } } catch (e) { /* try again next time */ }
   }))
   clearTimeout(timer)
   await chrome.storage.local.set({ wikidata })
   const out = {}
   for (const n of names) {
     const hit = wikidata[n.trim().toLowerCase()]
-    if (hit && hit.gender) out[n.trim().toLowerCase()] = { gender: hit.gender, source: 'wikidata', id: hit.id, description: hit.description || '' }
+    if (hit && hit.candidates && hit.candidates.length) out[n.trim().toLowerCase()] = { source: 'wikidata', bySurname: true, candidates: hit.candidates }
+    else if (hit && hit.gender) out[n.trim().toLowerCase()] = { gender: hit.gender, source: 'wikidata', id: hit.id, description: hit.description || '' }
   }
   return out
 }
 
+// accents don't count: news sites often drop them, so "Arda Guler" has to match "Arda Güler"
+const plain = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  .replace(/ı/g, 'i').replace(/[øœ]/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/æ/g, 'ae').replace(/ß/g, 'ss') // letters with no accent to take off
+// wikimedia asks tools to say what they are. nothing about you is in it.
+const HEADERS = { 'Api-User-Agent': 'speaking-parts (a browser extension; https://github.com/jasminefederer/speaking-parts)' }
+const claimIds = (e, prop) => ((e.claims || {})[prop] || []).map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id)
+
 async function lookupOne(name, signal) {
-  const get = async (q) => (await fetch(API + q, { signal })).json()
+  const get = async (q) => (await fetch(API + q, { signal, headers: HEADERS })).json()
   const found = await get('action=wbsearchentities&type=item&language=en&uselang=en&limit=10&search=' + encodeURIComponent(name))
-  // only exact matches on the name or one of its other names ("aliases"). accents don't
-  // count: news sites often drop them, so "Arda Guler" has to match "Arda Güler"
-  const plain = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/ı/g, 'i').replace(/[øœ]/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/æ/g, 'ae').replace(/ß/g, 'ss') // letters with no accent to take off
+  // only exact matches on the name or one of its other names ("aliases"), accents aside
   const ids = [...new Set((found.search || []).filter((r) => r.match && r.match.text && plain(r.match.text) === plain(name)).map((r) => r.id))]
   if (!ids.length) return { gender: null }
   const data = await get('action=wbgetentities&props=claims|descriptions&languages=en&ids=' + ids.join('|'))
-  const value = (e, prop) => ((e.claims || {})[prop] || []).map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id)
+  const value = claimIds
   const humans = Object.values(data.entities || {}).filter((e) => value(e, 'P31').includes('Q5'))
   if (humans.length !== 1) return { gender: null } // nobody, or more than one person by that name
   const h = humans[0]
   const g = value(h, 'P21')[0]
   const description = ((h.descriptions || {}).en || {}).value || ''
   return { gender: g ? WD_GENDER[g] || 'nonbinary' : null, id: h.id, description }
+}
+
+// a surname on its own ("Putin", "Camavinga"). an exact search isn't safe here: the only
+// person wikidata calls just "Meloni" is a florentine painter, not giorgia meloni. so this
+// searches everyone on wikidata whose name ends in it, and sends back the five best known,
+// measured by how many wikipedias have a page on them, with what each one does. the page
+// then picks which one the article means, or nobody (SP.pickSurname in reader/verify.js),
+// so the article itself never leaves your computer.
+async function lookupSurname(name, signal) {
+  const get = async (q) => (await fetch(API + q, { signal, headers: HEADERS })).json()
+  const found = await get('action=query&list=search&srnamespace=0&srlimit=50&srsearch=' + encodeURIComponent(`inlabel:${name} haswbstatement:P31=Q5`))
+  const ids = ((found.query || {}).search || []).map((r) => r.title).filter((t) => /^Q\d+$/.test(t))
+  if (!ids.length) return { gender: null }
+  const data = await get('action=wbgetentities&props=labels|descriptions|claims|sitelinks&languages=en|mul&ids=' + ids.join('|'))
+  const label = (e) => (((e.labels || {}).en || (e.labels || {}).mul) || {}).value || ''
+  const people = Object.values(data.entities || {})
+    .filter((e) => claimIds(e, 'P31').includes('Q5') && plain(label(e)).split(/\s+/).pop() === plain(name))
+    .map((e) => ({ e, links: Object.keys(e.sitelinks || {}).length }))
+    .sort((a, b) => b.links - a.links)
+  const candidates = people.slice(0, 5).map(({ e, links }) => {
+    const g = claimIds(e, 'P21')[0]
+    return { id: e.id, label: label(e), description: ((e.descriptions || {}).en || {}).value || '', gender: g ? WD_GENDER[g] || 'nonbinary' : null, links }
+  })
+  return { gender: null, candidates }
 }

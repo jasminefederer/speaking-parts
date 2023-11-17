@@ -499,22 +499,47 @@ SP.guessFromName = function (first, nlp) {
   if (!first) return null
   const f = first.toLowerCase()
   if (SP.words.neutralNames.includes(f)) return null // sam, alex, max...: short for both a man's and a woman's name
+  if ((SP.words.crossNames || []).includes(f)) return null // andrea, simone: a woman in the us, a man in italy
   // two lists: the us data (data/names.js) and nam_dict (data/names-gfdl.js).
   // names either list calls ambiguous are never guessed, and that check comes first.
-  if (!SP._nameSets) {
-    const lists = [globalThis.SP_NAMES, globalThis.SP_NAMES_GFDL].filter(Boolean)
-    const pick = (k) => new Set(lists.flatMap((l) => l[k] || []))
-    SP._nameSets = { woman: pick('woman'), man: pick('man'), ambiguous: pick('ambiguous') }
-  }
-  const sets = SP._nameSets
-  if (sets.ambiguous.has(f)) return null // jordan, taylor, casey: we don't guess
-  if (sets.woman.has(f)) return 'woman'
-  if (sets.man.has(f)) return 'man'
+  const source = SP.nameSource(f)
+  if (source === 'ambiguous') return null // jordan, taylor, casey: we don't guess
+  if (source) return source.gender
   if (!nlp) return null
   const d = nlp(first)
   const w = d.has('#FemaleName'), m = d.has('#MaleName')
   if (w && !m) return 'woman'
   if (m && !w) return 'man'
+  return null
+}
+
+// which list knows this first name, and how sure it is. the hover note uses it.
+// returns 'ambiguous', null (no list knows it), or { gender, list }, where list is
+//   'us'      at least 95% one way in the us birth records
+//   'agreed'  90-95% one way in the us records, and the world list agrees (mikel)
+//   'world'   not in the us records; the world list (nam_dict) gives it one way
+SP.nameSource = function (first) {
+  if (!first) return null
+  const f = first.toLowerCase()
+  if (!SP._nameLists) {
+    const us = globalThis.SP_NAMES || {}, world = globalThis.SP_NAMES_GFDL || {}
+    const set = (list) => new Set(list || [])
+    const agreed = world.agreed || {}
+    SP._nameLists = {
+      agreedWoman: set(agreed.woman), agreedMan: set(agreed.man),
+      ambiguous: new Set([...(us.ambiguous || []), ...(world.ambiguous || [])]),
+      usWoman: set(us.woman), usMan: set(us.man), worldWoman: set(world.woman), worldMan: set(world.man),
+    }
+  }
+  const s = SP._nameLists
+  // agreed first: these are on the us list's ambiguous list, and both lists together settle them
+  if (s.agreedWoman.has(f)) return { gender: 'woman', list: 'agreed' }
+  if (s.agreedMan.has(f)) return { gender: 'man', list: 'agreed' }
+  if (s.ambiguous.has(f)) return 'ambiguous'
+  if (s.usWoman.has(f)) return { gender: 'woman', list: 'us' }
+  if (s.usMan.has(f)) return { gender: 'man', list: 'us' }
+  if (s.worldWoman.has(f)) return { gender: 'woman', list: 'world' }
+  if (s.worldMan.has(f)) return { gender: 'man', list: 'world' }
   return null
 }
 

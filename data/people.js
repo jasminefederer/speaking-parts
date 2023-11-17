@@ -14,6 +14,9 @@ globalThis.SP_PEOPLE = {
   // the article never says "he" about either of them in a way the reader can tie to them.
   'anshel pfeffer': { gender: 'man', source: 'checked by hand' },
   'nevo cohen': { gender: 'man', source: 'checked by hand' },
+  // the author of a bbc football match report (2026-12-10). the name lists don't know
+  // "umir", and he isn't on wikidata.
+  'umir ifran': { gender: 'man', source: 'checked by hand' },
 }
 
 if (typeof module !== 'undefined') module.exports = globalThis.SP_PEOPLE

@@ -72,10 +72,14 @@ SP.verify = function (reading, text, nlp) {
     // words like "non-binary" in the article, and before "they" and a first-name guess:
     // an article calling taylor swift "they" still counts her as a woman, and someone the
     // list knows is non-binary stays ungendered.
+    // a surname looked up on its own ("Putin") is only a guess about who the article means,
+    // so it comes last, after "they" and the name lists, and is drawn like a name guess
     const known = how === 'text' || identity.length ? null : SP.knownPerson(p)
+    const bySurname = known && known.bySurname ? known : null
+    let lookedUpAs = null
     if (how === 'text') {
       kept = evidence.filter((e) => e.gender === gender)
-    } else if (known) {
+    } else if (known && !bySurname) {
       if (known.gender !== 'nonbinary') gender = known.gender
       how = 'known'
     } else if (identity.length || (they.length && !SP.guessFromName(guessName, nlp))) {
@@ -88,6 +92,7 @@ SP.verify = function (reading, text, nlp) {
       // the "they" so the hover note can say so.
       const guess = SP.guessFromName(guessName, nlp)
       if (guess) { gender = guess; how = 'name'; theyIgnored = new Set(they.map((e) => e.start)).size }
+      else if (bySurname && bySurname.gender !== 'nonbinary') { gender = bySurname.gender; how = 'name'; lookedUpAs = { label: bySurname.label, description: bySurname.description, why: bySurname.why, field: bySurname.field } }
     }
 
     // speech: has to be on the page and contain a speech verb (or "according to",
@@ -114,7 +119,7 @@ SP.verify = function (reading, text, nlp) {
     // a name that could be a team, a place or an organisation has to look like a person (see looksLikePerson below)
     if (!looksLikePerson(p, evidence, nlp)) { dropped.push({ name: p.name, why: p.fromAi ? 'only the ai found them, and nothing in the article shows they\'re a person' : 'one name that\'s also a place or a club, and nothing in the article shows they\'re a person' }); continue }
 
-    people.push({ name: p.name, first: p.first, last: p.last, guessedFrom: how === 'name' ? guessName : null, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0, theyIgnored })
+    people.push({ name: p.name, first: p.first, last: p.last, guessedFrom: how === 'name' && !lookedUpAs ? guessName : null, lookedUpAs, gender, how, mentions, evidence: dedupe(kept), speech: dedupe(speech), speaks: speech.length > 0, through: dedupe(through), looks: dedupe(looks), quotes: [], words: 0, theyIgnored })
   }
 
   // give each quote to whoever's speech sits right next to it, and count the
@@ -168,6 +173,35 @@ function looksLikePerson(p, evidence, nlp) {
   if (words.length < 2) return false
   if (words.some((w) => SP.words.notNames.includes(w.toLowerCase()))) return false
   return !placeLike
+}
+
+// a surname on its own ("Kane"), looked up on wikidata, comes back as the best-known people
+// who have it, with what each one does. this picks which one the article means, or nobody:
+//   1. what they do fits the article, and it doesn't fit anyone else on the list: "Kane" in
+//      a match report is harry kane the footballer, not carol kane the actress. it needs 3 or
+//      more different words from that field in the article (goal, striker, league...), and
+//      three times as many as anyone else. only people on 30+ wikipedias are considered.
+//   2. otherwise the best known, if they're far better known than the next: on at least 30
+//      wikipedias, and on three times as many as the next person ("Putin": 317 against 13).
+//   3. otherwise nobody. "Clinton" in a politics article could be bill or hillary.
+// this picks a person, and their gender comes from their own record. the topic never decides
+// a gender. returns { gender, label, description, why: 'context' | 'fame', field } or null.
+SP.pickSurname = function (candidates, text) {
+  const list = (candidates || []).filter(Boolean)
+  if (!list.length) return null
+  const lower = String(text || '').toLowerCase()
+  const inArticle = (w) => new RegExp('(^|[^a-z])' + w.replace(/[-]/g, '\\-') + '([^a-z]|$)').test(lower)
+  const fieldsOf = (desc) => SP.words.fields.filter((f) => f.in.some((k) => new RegExp('\\b' + k + '\\b', 'i').test(desc || '')))
+  const scored = list.filter((c) => c.links >= 30).map((c) => {
+    let n = 0, field = null
+    for (const f of fieldsOf(c.description)) { const hits = f.words.filter(inArticle).length; if (hits > n) { n = hits; field = f.field } }
+    return { c, n, field }
+  }).sort((a, b) => b.n - a.n)
+  const [a, b] = scored
+  if (a && a.c.gender && a.n >= 3 && (!b || a.n >= 3 * b.n)) return { gender: a.c.gender, label: a.c.label, description: a.c.description, why: 'context', field: a.field }
+  const [top, next] = list
+  if (top.gender && top.links >= 30 && (!next || top.links >= 3 * next.links)) return { gender: top.gender, label: top.label, description: top.description, why: 'fame' }
+  return null
 }
 
 // the name a gender can be guessed from: the first name, or, when the article only ever

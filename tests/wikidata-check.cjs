@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm')
 
 // a pretend wikidata. each name -> the people that search finds for it
-const human = (id, gender, description, label) => ({ id, label, description, gender })
+const human = (id, gender, description, label, links = 5) => ({ id, label, description, gender, links })
 const WORLD = {
   'anshel pfeffer': [human('Q1', 'Q6581097', 'Israeli journalist', 'Anshel Pfeffer')],
   'suzie navot': [human('Q2', 'Q6581072', 'Israeli legal scholar', 'Suzie Navot')],
@@ -14,10 +14,24 @@ const WORLD = {
   'jenny reich': [human('Q7', 'Q6581072', 'a painter', 'Jenny Reichmann')], // not an exact match
   'zoe yildiz': [human('Q8', 'Q6581072', 'a made-up footballer', 'Zoë Yıldız')], // the article drops the accents
 }
+// for surnames on their own: everyone whose name ends in the surname, with how many
+// wikipedias have a page on them. all made up, but shaped like the real answers.
+const SURNAMED = [
+  human('Q20', 'Q6581097', 'a made-up president', 'Vlado Pratin', 317), human('Q21', 'Q6581097', 'a made-up chef', 'Spiro Pratin', 13),
+  human('Q22', 'Q6581072', 'a made-up prime minister', 'Gia Melloni', 128), human('Q23', 'Q6581097', 'a made-up actor', 'Chris Melloni', 41),
+  human('Q24', 'Q6581072', 'a made-up singer', 'Tay Swyft', 183), human('Q25', 'Q6581097', 'a made-up satirist', 'Jon Swyft', 162),
+  human('Q26', 'Q6581097', 'a made-up footballer', 'Edu Camaringa', 45),
+  human('Q27', 'Q6581097', 'a made-up local councillor', 'Ann Obscurio', 2),
+]
 const byId = {}
-for (const list of Object.values(WORLD)) for (const p of list) byId[p.id] = p
+for (const list of [...Object.values(WORLD), SURNAMED]) for (const p of list) byId[p.id] = p
 async function fakeFetch(url) {
   const q = new URL(url).searchParams
+  if (q.get('action') === 'query') {
+    const surname = q.get('srsearch').match(/inlabel:(\S+)/)[1].toLowerCase()
+    const hits = SURNAMED.filter((p) => p.label.toLowerCase().endsWith(' ' + surname))
+    return { json: async () => ({ query: { search: hits.map((p) => ({ title: p.id })) } }) }
+  }
   if (q.get('action') === 'wbsearchentities') {
     const hits = WORLD[q.get('search').toLowerCase()] || []
     return { json: async () => ({ search: hits.map((p) => ({ id: p.id, label: p.label, match: { type: 'label', language: 'en', text: p.label } })) }) }
@@ -26,7 +40,7 @@ async function fakeFetch(url) {
   for (const id of q.get('ids').split('|')) {
     const p = byId[id]
     const claim = (v) => [{ mainsnak: { datavalue: { value: { id: v } } } }]
-    entities[id] = { id, descriptions: { en: { value: p.description } }, claims: { P31: claim(p.ship ? 'Q11446' : 'Q5'), ...(p.gender ? { P21: claim(p.gender) } : {}) } }
+    entities[id] = { id, labels: { en: { value: p.label } }, sitelinks: Object.fromEntries([...Array(p.links || 0)].map((_, i) => ['wiki' + i, {}])), descriptions: { en: { value: p.description } }, claims: { P31: claim(p.ship ? 'Q11446' : 'Q5'), ...(p.gender ? { P21: claim(p.gender) } : {}) } }
   }
   return { json: async () => ({ entities }) }
 }
@@ -43,7 +57,7 @@ const ctx = vm.createContext({ chrome, fetch: fakeFetch, URL, AbortController, s
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8'), ctx)
 
 ;(async () => {
-  const got = await vm.runInContext('lookupPeople', ctx)(['Anshel Pfeffer', 'Suzie Navot', 'Sam Smith', 'John Smith', 'Helen Marsh', 'Jenny Reich', 'Zoe Yildiz', 'Nobody Atall'])
+  const got = await vm.runInContext('lookupPeople', ctx)(['Anshel Pfeffer', 'Suzie Navot', 'Sam Smith', 'John Smith', 'Helen Marsh', 'Jenny Reich', 'Zoe Yildiz', 'Nobody Atall', 'Pratin', 'Melloni', 'Swyft', 'Camaringa', 'Obscurio', 'Nobodyatall'])
   const checks = [
     ['one person by that name, a man: found', got['anshel pfeffer'] && got['anshel pfeffer'].gender === 'man'],
     ['one person by that name, a woman: found, with a description', got['suzie navot'] && got['suzie navot'].gender === 'woman' && got['suzie navot'].description === 'Israeli legal scholar'],
@@ -52,6 +66,10 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'ut
     ['an exact name that isn\'t a person (a ship): nothing', !got['helen marsh']],
     ['a near miss on the name: nothing', !got['jenny reich']],
     ['the article drops the accents (Zoe Yildiz, Zoë Yıldız): found', got['zoe yildiz'] && got['zoe yildiz'].gender === 'woman'],
+    // a surname alone comes back as the people who have it, best known first, for the page to pick from
+    ['a surname alone: the people who have it, best known first, with what they do', got['pratin'] && got['pratin'].bySurname && got['pratin'].candidates.map((c) => c.label).join() === 'Vlado Pratin,Spiro Pratin' && got['pratin'].candidates[0].links === 317 && got['pratin'].candidates[0].description === 'a made-up president'],
+    ['a surname alone: each one with their gender', got['melloni'] && got['melloni'].candidates[0].gender === 'woman' && got['melloni'].candidates[1].gender === 'man'],
+    ['a surname alone, nobody: nothing', !got['nobodyatall']],
     ['nobody by that name: nothing', !got['nobody atall']],
     ['answers are kept, misses too', store.wikidata && 'john smith' in store.wikidata && 'anshel pfeffer' in store.wikidata],
   ]

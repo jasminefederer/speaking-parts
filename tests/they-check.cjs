@@ -71,5 +71,38 @@ for (const [label, text, ok] of cases) {
   console.log((pass ? 'PASS  ' : 'FAIL  ') + label)
   if (!pass) for (const p of v.people) console.log('        got:', p.name, p.gender, `(${p.how})`, 'theyIgnored=' + p.theyIgnored)
 }
+
+// a surname looked up on its own (wikidata, made up here). it's a guess, so it comes after
+// "they" and the name lists, and is drawn like a name guess (dotted).
+SP.lookedUp = { pratin: { gender: 'man', source: 'wikidata', bySurname: true, label: 'Vlado Pratin', description: 'a made-up president' } }
+const c = (label, gender, description, links) => ({ label, gender, description, links })
+const KANES = [c('Carla Kain', 'woman', 'American actress (born 1952)', 43), c('Harrison Kain', 'man', 'English association football player (born 1993)', 120)]
+const alone = (text, extra = []) => SP.verify({ people: [{ name: 'Pratin', first: null, last: 'Pratin', mentions: [{ start: 0, end: 6 }], evidence: extra, speech: [], through: [], looks: [] }] }, text, nlp).people[0]
+const more = [
+  ['a surname alone, looked up: a dotted guess that says who it was taken for',
+   () => { const p = alone('Pratin met the envoys.'); return p.gender === 'man' && p.how === 'name' && p.lookedUpAs.label === 'Vlado Pratin' }],
+  ['a surname alone, but the article says "she": the article wins',
+   () => { const p = alone('Pratin said she was ready.', [{ start: 12, end: 15, word: 'she', gender: 'woman', kind: 'pronoun' }, { start: 12, end: 15, word: 'she', gender: 'woman', kind: 'pronoun' }]); return p.gender === 'woman' && p.how === 'text' }],
+  ['a surname alone, but the article says "they": stays ungendered',
+   () => { const p = alone('Pratin said they were ready.', [{ start: 12, end: 16, word: 'they', gender: 'neutral', kind: 'they' }]); return p.gender === 'unknown' }],
+  // the name lists: 95% in the us records, or 90% when the world list agrees
+  ['mikel (92% boys in the us, a man\'s name in the world list): guessed', () => SP.guessFromName('Mikel', nlp) === 'man' && SP.nameSource('Mikel').list === 'agreed'],
+  ['jean (95% girls in the us, a man\'s name in france): not guessed', () => SP.guessFromName('Jean', nlp) === null],
+  ['helen (at least 95% in the us): guessed, from the us list', () => SP.nameSource('Helen').list === 'us'],
+  ['andrea (a woman in the us, a man in italy): not guessed', () => SP.guessFromName('Andrea', nlp) === null],
+  // which person a surname on its own means (SP.pickSurname). made-up people, shaped like wikidata's answers
+  ['a surname, one person far better known (317 against 13): them', () => { const p = SP.pickSurname([c('Vlado Pratin', 'man', 'a president', 317), c('Spiro Pratin', 'man', 'a chef', 13)], 'Pratin met the envoys.'); return p && p.label === 'Vlado Pratin' && p.why === 'fame' }],
+  ['a surname, two well known, a match report: the footballer, from what the article is about', () => { const p = SP.pickSurname(KANES, 'Kain scored twice before half-time, and the striker now has 20 league goals.'); return p && p.label === 'Harrison Kain' && p.gender === 'man' && p.why === 'context' }],
+  ['the same surname, an article about a film: the actress', () => { const p = SP.pickSurname(KANES, 'Kain starred in the film, her first role in a comedy series since 2010.'); return p && p.label === 'Carla Kain' && p.gender === 'woman' }],
+  ['the same surname, an article about neither: nobody', () => SP.pickSurname(KANES, 'Kain was seen at the shops.') === null],
+  ['a surname two politicians share, a politics article: nobody (could be either)', () => SP.pickSurname([c('Hilda Clintock', 'woman', 'American politician', 150), c('Bert Clintock', 'man', 'American politician and president', 170)], 'Clintock told the party conference the election would turn on government policy.') === null],
+  ['a passing word from a field (one "goal") is not enough', () => SP.pickSurname(KANES, 'Kain said the goal was a fairer tax system.') === null],
+]
+for (const [label, ok] of more) {
+  const pass = ok()
+  if (!pass) failed++
+  console.log((pass ? 'PASS  ' : 'FAIL  ') + label)
+}
+SP.lookedUp = {}
 console.log(failed ? `\n${failed} failed` : '\nall passed')
 process.exit(failed ? 1 : 0)

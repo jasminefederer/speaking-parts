@@ -16,6 +16,36 @@ SP.words = {
   // (names the data already calls unisex, like taylor, jordan and casey, aren't needed here.)
   neutralNames: ['sam', 'alex', 'max', 'jo', 'jess', 'nic', 'nat', 'sasha'],
 
+  // first names that go one way in one country and the other way in another. the us
+  // records call these women's names, but in italy they're men's (andrea pirlo, simone
+  // inzaghi, michele ferrero), and the news reports on both. never guessed either.
+  // hand-picked, so edit freely. (jean, nicola and daniele are already left unguessed by the lists.)
+  crossNames: ['andrea', 'simone', 'michele'],
+
+  // what someone does, and the words an article about it tends to use. only used to tell
+  // apart two well-known people who share a surname and nothing else tells: "Kane" in a
+  // match report is harry kane the footballer, not carol kane the actress. it picks a
+  // person, and their gender comes from their own record. it never guesses a gender from
+  // the topic: a football report can be about women. `in` is matched against the
+  // person's wikidata description, `words` against the article.
+  fields: [
+    { field: 'football', in: ['football', 'footballer', 'soccer'], words: ['football', 'footballer', 'soccer', 'goal', 'goals', 'striker', 'midfielder', 'defender', 'goalkeeper', 'penalty', 'league', 'match', 'scored', 'transfer', 'half-time', 'stadium', 'equaliser', 'winger'] },
+    { field: 'rugby', in: ['rugby'], words: ['rugby', 'try', 'tries', 'scrum', 'fly-half', 'lineout', 'conversion'] },
+    { field: 'cricket', in: ['cricket', 'cricketer'], words: ['cricket', 'wicket', 'wickets', 'innings', 'bowler', 'batter', 'ashes', 'over', 'overs'] },
+    { field: 'tennis', in: ['tennis'], words: ['tennis', 'wimbledon', 'set', 'sets', 'serve', 'slam', 'atp', 'wta', 'tie-break'] },
+    { field: 'motor racing', in: ['racing driver', 'formula one', 'racing'], words: ['race', 'prix', 'formula', 'f1', 'lap', 'laps', 'pole', 'podium', 'circuit'] },
+    { field: 'basketball', in: ['basketball'], words: ['basketball', 'nba', 'wnba', 'points', 'rebounds', 'court'] },
+    { field: 'golf', in: ['golf', 'golfer'], words: ['golf', 'hole', 'birdie', 'par', 'putt', 'masters'] },
+    { field: 'boxing', in: ['boxer', 'boxing'], words: ['boxing', 'fight', 'bout', 'round', 'knockout', 'title', 'ring'] },
+    { field: 'film and tv', in: ['actor', 'actress', 'film', 'filmmaker', 'director', 'presenter', 'comedian', 'television'], words: ['film', 'films', 'movie', 'actor', 'actress', 'starred', 'role', 'cast', 'series', 'episode', 'oscar', 'hollywood', 'tv', 'television', 'comedy', 'drama', 'screen'] },
+    { field: 'music', in: ['singer', 'musician', 'rapper', 'songwriter', 'composer', 'band', 'guitarist', 'drummer', 'dj'], words: ['album', 'song', 'songs', 'single', 'tour', 'music', 'band', 'concert', 'chart', 'singer', 'gig', 'grammy', 'record', 'lyrics'] },
+    { field: 'politics', in: ['politician', 'president', 'minister', 'senator', 'governor', 'diplomat', 'mayor', 'member of parliament', 'prime minister', 'chancellor', 'monarch', 'king', 'queen'], words: ['minister', 'government', 'election', 'party', 'parliament', 'vote', 'voters', 'president', 'senator', 'campaign', 'policy', 'cabinet', 'congress', 'senate', 'mp', 'mps', 'opposition', 'sanctions', 'treaty'] },
+    { field: 'writing', in: ['writer', 'novelist', 'author', 'poet', 'journalist', 'playwright'], words: ['novel', 'book', 'books', 'writer', 'author', 'poem', 'poetry', 'published', 'memoir'] },
+    { field: 'business', in: ['businessman', 'businesswoman', 'entrepreneur', 'executive', 'investor', 'billionaire'], words: ['company', 'firm', 'shares', 'ceo', 'investors', 'profit', 'profits', 'market', 'business', 'billion', 'deal'] },
+    { field: 'science', in: ['scientist', 'physicist', 'chemist', 'biologist', 'researcher', 'economist', 'mathematician'], words: ['research', 'study', 'university', 'scientists', 'professor', 'findings', 'data', 'researchers'] },
+    { field: 'fashion and beauty', in: ['model', 'fashion', 'designer', 'make-up', 'makeup'], words: ['fashion', 'model', 'beauty', 'makeup', 'make-up', 'collection', 'runway', 'catwalk', 'designer', 'skincare'] },
+  ],
+
   // first names that are also places, clubs or companies. "Chelsea Clinton" is a woman, but
   // "Chelsea" on its own is as likely to be the football club, and "India" the country. so
   // when an article gives someone only one name and it's one of these, it isn't guessed from.
