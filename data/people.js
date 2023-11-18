@@ -16,7 +16,7 @@ globalThis.SP_PEOPLE = {
   'nevo cohen': { gender: 'man', source: 'checked by hand' },
   // the author of a bbc football match report (2026-12-10). the name lists don't know
   // "umir", and he isn't on wikidata.
-  'umir ifran': { gender: 'man', source: 'checked by hand' },
+  'umir irfan': { gender: 'man', source: 'checked by hand' },
 }
 
 if (typeof module !== 'undefined') module.exports = globalThis.SP_PEOPLE

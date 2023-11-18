@@ -40,7 +40,10 @@ async function main() {
 
   // preferences and about are panels over the popup, opened from the links under the total
   const close = () => { $('settings').hidden = true; $('about').hidden = true; $('home').hidden = false; hideGloss() }
-  const open = (name) => (e) => { e.preventDefault(); hideGloss(); $('home').hidden = true; $(name).hidden = false }
+  const open = (name) => (e) => {
+    e.preventDefault(); hideGloss(); $('home').hidden = true; $(name).hidden = false
+    if (name === 'settings') countPrefsOpen()
+  }
   $('settings-link').onclick = open('settings')
   $('about-link').onclick = open('about')
   // "← preferences" / "← about" at the top of each panel goes back to the tally. so does Escape.
@@ -79,6 +82,7 @@ async function main() {
 
   // which reader this computer can run
   showAiStatus()
+  showSetupTag()
 
   // public figures: look up names the article doesn't gender on wikidata. off until you
   // turn it on. chrome asks for access to wikidata.org first (the background script
@@ -90,6 +94,7 @@ async function main() {
     e.target.checked = on
     const cur = (await chrome.storage.local.get('settings')).settings || {}
     await chrome.storage.local.set({ settings: { ...cur, wikidata: on } })
+    showSetupTag()
   }
 
   // forget my reading: a button that asks first, in the panel, with yes / cancel
@@ -102,6 +107,44 @@ async function main() {
     ask(false)
     close()
   }
+}
+
+// ---------------------------------------------------------------------------
+// the setup tag. two things make the reading more accurate, and both are off until you
+// choose them: chrome's built-in ai (a download) and the wikidata lookup. so while either
+// could still be turned on, a small tag sits after "preferences" saying how many are left,
+// and the "accuracy" heading inside says it works best with them on. the tag on the main
+// view stops showing once preferences has been opened twice, so it doesn't nag. the one
+// inside preferences stays while there's something left, since it's just a quiet note.
+// ---------------------------------------------------------------------------
+const SETUP_OPENS = 2
+
+async function showSetupTag() {
+  const { settings = {} } = await chrome.storage.local.get('settings')
+  const ai = await aiStatus()
+  const aiLeft = ai === 'downloadable' // installed, downloading or impossible all count as done
+  const wikiLeft = !settings.wikidata
+  const left = aiLeft + wikiLeft
+
+  const inside = $('accuracy-tag')
+  inside.hidden = !left
+  inside.textContent = ai === 'unavailable' ? 'works best with wikidata on' : 'works best with both on'
+
+  const tag = $('setup-tag')
+  tag.hidden = !left || (settings.prefsOpened || 0) >= SETUP_OPENS
+  tag.textContent = `${left} to set up`
+  tag.dataset.gloss =
+    left === 2 ? "Two things in preferences make the reading more accurate: Chrome's built-in AI, and looking up public figures on Wikidata."
+    : aiLeft ? "Downloading Chrome's built-in AI, in preferences, makes the reading more accurate."
+    : 'Turning on the Wikidata lookup, in preferences, makes the reading more accurate.'
+}
+
+async function countPrefsOpen() {
+  const cur = (await chrome.storage.local.get('settings')).settings || {}
+  const n = (cur.prefsOpened || 0) + 1
+  if (n > SETUP_OPENS) return // already done counting
+  await chrome.storage.local.set({ settings: { ...cur, prefsOpened: n } })
+  showSetupTag()
 }
 
 // a single plain line where this page's result goes
@@ -209,6 +252,7 @@ async function startAiDownloadIfNeeded() {
     })
     session.destroy()
     showAiStatus()
+    showSetupTag()
   } catch (e) {
     $('reader').textContent = "the download didn't start. reading with the rules."
   }

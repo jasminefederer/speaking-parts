@@ -19,7 +19,7 @@
 
   <footer>
     <label class="auto"><input type="checkbox" id="auto"> scan every article automatically</label>
-    <p class="dim"><a href="#" id="settings-link">preferences</a> · <a href="#" id="about-link">about</a></p>
+    <p class="dim"><a href="#" id="settings-link">preferences</a><span id="setup-tag" class="tag" hidden></span> · <a href="#" id="about-link">about</a></p>
   </footer>
   </div>
 
@@ -39,7 +39,7 @@
       </div>
     </div>
     <!-- both of these make the reading more accurate. the ai line is empty once it's installed -->
-    <p class="sub">accuracy</p>
+    <p class="sub">accuracy<span id="accuracy-tag" class="tag" hidden>works best with both on</span></p>
     <p id="reader"></p>
     <label class="auto"><input type="checkbox" id="wikidata"> look up public figures on wikidata</label>
     <p>when an article doesn't say, check public figures' names on wikidata. sends their name only.</p>

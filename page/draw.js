@@ -453,7 +453,7 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // the small mark in the corner
 // ---------------------------------------------------------------------------
-// "written by a woman (guessed from her name)" / "written by a man and Umir Ifran (gender not known)"
+// "written by a woman (guessed from her name)" / "written by a man and Umir Irfan (gender not known)"
 // when the gender isn't known, the name is given, so you can see who it read as the author
 function authorLine(authors) {
   if (!authors.length) return 'no author found'

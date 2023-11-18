@@ -83,6 +83,14 @@ body { position: relative; }
 
 #reader:empty { display: none; }
 
+/* the setup tag: a little neon box after "preferences" (and after "accuracy" inside it), like a
+   label on the page. it shows while the ai or wikidata could still be turned on, and the one on
+   the main view goes away after preferences has been opened twice */
+.tag { display: inline-block; margin-left: 6px; padding: 0 4px; font-size: 9px; line-height: 14px; letter-spacing: .04em;
+  color: var(--woman); border: 1px solid var(--woman); vertical-align: 1px; }
+.tag[hidden] { display: none; }
+footer .tag { cursor: help; }
+
 /* larger text: the whole popup scales together (zoom), a little wider so it doesn't get too tall.
    it grows and shrinks smoothly rather than jumping. */
 html { transition: zoom .3s ease; }
