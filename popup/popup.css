@@ -45,8 +45,9 @@ a:hover { color: var(--ink); }
 ::selection { background: #ff2e93; color: #fff; }
 
 
-/* preferences and about take the main view's place, so the popup is always exactly as tall
-   as what's showing: no empty space under the tally, no scrolling in about */
+/* preferences and about take the main view's place. home and preferences are kept the same
+   height (popup.js sets the body's min-height), so the popup doesn't jump between them.
+   about can grow it, so there's no scrolling in about */
 body { position: relative; }
 #home[hidden] { display: none; }
 .panel { font-size: 10px; line-height: 1.5; color: var(--dim); }

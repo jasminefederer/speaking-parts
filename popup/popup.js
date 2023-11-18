@@ -26,6 +26,12 @@ async function main() {
   // running tally
   renderTotal(ledger)
 
+  // home and preferences are the same height, so the popup doesn't jump between them.
+  // measured again once the font has loaded, and after the text size changes (the popup
+  // grows into the new size over .3s, so after that's finished)
+  document.fonts.ready.then(evenHeights)
+  document.body.addEventListener('transitionend', (e) => { if (e.target === document.body) evenHeights() })
+
   // auto mode. asking for permission can close the popup, so the background
   // script watches for the permission and does the rest.
   $('auto').checked = !!settings.auto
@@ -71,6 +77,7 @@ async function main() {
     settings[key] = value
     SP_PREFS.apply(settings)
     paintPrefs()
+    evenHeights()
     const cur = (await chrome.storage.local.get('settings')).settings || {}
     await chrome.storage.local.set({ settings: { ...cur, [key]: value } })
   }
@@ -137,6 +144,7 @@ async function showSetupTag() {
     left === 2 ? "Two things in preferences make the reading more accurate: Chrome's built-in AI, and looking up public figures on Wikidata."
     : aiLeft ? "Downloading Chrome's built-in AI, in preferences, makes the reading more accurate."
     : 'Turning on the Wikidata lookup, in preferences, makes the reading more accurate.'
+  evenHeights()
 }
 
 async function countPrefsOpen() {
@@ -145,6 +153,26 @@ async function countPrefsOpen() {
   if (n > SETUP_OPENS) return // already done counting
   await chrome.storage.local.set({ settings: { ...cur, prefsOpened: n } })
   showSetupTag()
+}
+
+// ---------------------------------------------------------------------------
+// one height for home and preferences. a popup is as tall as what's in it, so switching
+// between the two used to make the window jump. now the body is never shorter than the
+// taller of them: each is shown in turn (in the same moment, so you never see it), its
+// height read, and the larger one kept as the body's min-height. about isn't measured,
+// so it can still grow the popup when it needs the room.
+// ---------------------------------------------------------------------------
+function evenHeights() {
+  const body = document.body
+  const views = ['home', 'settings', 'about'].map((id) => [$(id), $(id).hidden])
+  body.style.minHeight = ''
+  let tallest = 0
+  for (const id of ['home', 'settings']) {
+    for (const [el] of views) el.hidden = el.id !== id
+    tallest = Math.max(tallest, body.offsetHeight)
+  }
+  for (const [el, hidden] of views) el.hidden = hidden
+  body.style.minHeight = tallest + 'px'
 }
 
 // a single plain line where this page's result goes
@@ -164,7 +192,7 @@ function renderTotal(ledger) {
   const box = $('total')
   box.replaceChildren()
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
-  if (!t) { box.append(add('p', 'dim', 'nothing read yet. go on, read something.')); return }
+  if (!t) { box.append(add('p', 'dim', 'nothing read yet. go on, read something.')); evenHeights(); return }
   box.append(add('p', 'head', t.head))
   if (t.rows.length) {
     const table = add('div', 'tally')
@@ -183,6 +211,7 @@ function renderTotal(ledger) {
   a.onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('results/results.html') }) }
   links.append(a)
   box.append(links)
+  evenHeights()
 }
 
 // the running total. returns { head, rows: [label, women, men, hover] } or null if nothing's been read.
@@ -237,6 +266,7 @@ async function showAiStatus() {
       await startAiDownloadIfNeeded()
     }
   }
+  evenHeights()
 }
 
 // downloading the model needs a click (chrome's rule), and we only do it when
@@ -247,7 +277,7 @@ async function startAiDownloadIfNeeded() {
     const session = await LanguageModel.create({
       ...AI_OPTIONS,
       monitor(m) {
-        m.addEventListener('downloadprogress', (e) => { $('reader').textContent = `chrome's built-in ai: downloading ${Math.round(e.loaded * 100)}%. keep this open or come back later.` })
+        m.addEventListener('downloadprogress', (e) => { $('reader').textContent = `chrome's built-in ai: downloading ${Math.round(e.loaded * 100)}%. keep this open or come back later.`; evenHeights() })
       },
     })
     session.destroy()
@@ -255,6 +285,7 @@ async function startAiDownloadIfNeeded() {
     showSetupTag()
   } catch (e) {
     $('reader').textContent = "the download didn't start. reading with the rules."
+    evenHeights()
   }
 }
 

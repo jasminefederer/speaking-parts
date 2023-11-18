@@ -238,9 +238,9 @@ function whyNote(p, isAuthor) {
   const lines = []
   const they = (p.evidence || []).some((e) => e.kind === 'they')
   const g = p.gender // 'woman', 'man' or 'unknown'
-  const pn = g === 'woman' ? { is: "She's", isnt: "She isn't", obj: 'her', poss: 'her' }
-    : g === 'man' ? { is: "He's", isnt: "He isn't", obj: 'him', poss: 'his' }
-    : { is: "They're", isnt: "They aren't", obj: 'them', poss: 'their' }
+  const pn = g === 'woman' ? { is: "She's", obj: 'her', poss: 'her' }
+    : g === 'man' ? { is: "He's", obj: 'him', poss: 'his' }
+    : { is: "They're", obj: 'them', poss: 'their' }
   if (p.how === 'text') {
     const words = [...new Set((p.evidence || []).map((e) => e.word.toLowerCase()))].slice(0, 3).map((w) => `"${w}"`)
     const joined = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]
@@ -281,7 +281,8 @@ function whyNote(p, isAuthor) {
   // the author's note is just how their gender was decided. the "author" label on the
   // box already says who they are, and authors aren't counted as speakers.
   if (!isAuthor) {
-    lines.push(p.speaks ? (p.words ? `${pn.is} quoted for ${p.words} words.` : `${pn.is} quoted in the article.`) : `${pn.isnt} quoted anywhere in the article.`)
+    // the label already says "speaks" or "silent", so this only adds how many words
+    if (p.speaks && p.words) lines.push(`${pn.is} quoted for ${p.words} words.`)
     for (const f of p.through || []) lines.push(`The article introduces ${pn.obj} through someone else, as "${f.word.toLowerCase()}".`)
     if ((p.looks || []).length) lines.push(`The article mentions ${pn.poss} looks: ${[...new Set(p.looks.map((f) => `"${f.word.toLowerCase()}"`))].join(', ')}.`)
   }
