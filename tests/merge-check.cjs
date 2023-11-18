@@ -74,6 +74,14 @@ checks.push(
   ['rules: "Eduardo Camavinga" is still found, once', v5.people.filter((p) => p.last === 'Camavinga').length === 1],
 )
 
+// a club with a word in front of it ("Against Real Madrid, Arsenal conceded...") is not a person either
+const t6 = 'Against Real Madrid, Arsenal conceded four goals. Real Madrid scored early. Jose Mourinho said he was pleased. Who Mourinho picked was a surprise.'
+const v6 = SP.verify(SP.readWithRules(t6, nlp), t6, nlp)
+checks.push(
+  ['rules: "Against Real Madrid" and "Real Madrid" are not people', !v6.people.find((p) => /madrid|against/i.test(p.name))],
+  ['rules: "Who Mourinho" is just Mourinho', !v6.people.find((p) => /^who /i.test(p.name)) && v6.people.some((p) => p.last === 'Mourinho')],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

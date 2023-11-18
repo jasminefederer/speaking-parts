@@ -160,9 +160,12 @@ SP.verify = function (reading, text, nlp) {
 //     ends in a place or an organisation, or has a word like "league" or "cup" in it
 // names that are also places are fine with a surname: "India Hicks", "Chelsea Clinton".
 function looksLikePerson(p, evidence, nlp) {
-  if (evidence.some((e) => e.gender === 'woman' || e.gender === 'man')) return true
   const name = String(p.name || p.last || '').trim()
   const words = name.split(/\s+/).filter(Boolean)
+  // a football club ("Real Madrid") is never a person, even if a "his" lands near it. it only
+  // gets through if it starts with a first name ("Jordan Everton"), like the place check below.
+  if (words.some((w) => SP.words.clubs.includes(w.toLowerCase())) && !(words.length > 1 && !SP.words.clubs.includes(words[0].toLowerCase()) && !SP.words.alsoPlaces.includes(words[0].toLowerCase()) && SP.guessFromName(words[0], nlp))) return false
+  if (evidence.some((e) => e.gender === 'woman' || e.gender === 'man')) return true
   const PLACE = '(#Place|#Organization)' // the language library's tags for places, and for teams and companies
   const terms = nlp ? nlp(name).terms() : null
   // the library tags names like "Helen Marsh" as places too, so a name that starts with a

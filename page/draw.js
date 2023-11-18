@@ -299,12 +299,14 @@ function whyNote(p, isAuthor) {
 // ---------------------------------------------------------------------------
 var glossEl = null, glossTimer = null
 
-function gloss(target, text, color) {
-  target.addEventListener('pointerenter', () => showGloss(target, text, color))
+// opts.keep: the thing the note is about (a name's box), which the note must not cover.
+// without it the note goes below what you point at, as before.
+function gloss(target, text, color, opts) {
+  target.addEventListener('pointerenter', () => showGloss(target, text, color, opts))
   target.addEventListener('pointerleave', hideGloss)
 }
 
-function showGloss(target, text, color) {
+function showGloss(target, text, color, opts = {}) {
   hideGloss()
   const container = target.getRootNode().querySelector('.layer')
   if (!container) return
@@ -315,12 +317,17 @@ function showGloss(target, text, color) {
   g.style.left = '0px'; g.style.top = '0px' // measure from the corner, so the text wraps the way it will when it's placed
   container.appendChild(g)
   const t = target.getBoundingClientRect(), r = g.getBoundingClientRect()
-  // below the thing if there's room, above if not
-  const below = t.bottom + 10 + r.height < innerHeight
+  // a name's label sits just above the name, so its note goes above the label too (over the
+  // line the label already hides, never over the name). only if there's no room up there does
+  // it go below the name itself. anything else (the corner box) goes below, if there's room.
+  const k = opts.keep ? opts.keep.getBoundingClientRect() : null
+  const roomBelow = (k || t).bottom + 10 + r.height < innerHeight
+  const roomAbove = t.top - 10 - r.height >= 0
+  const below = k ? !roomAbove && roomBelow : roomBelow
   const left = Math.max(6, Math.min(innerWidth - r.width - 6, t.left))
   g.classList.toggle('up', !below)
   g.style.left = left + 'px'
-  g.style.top = (below ? t.bottom + 10 : t.top - 10 - r.height) + 'px'
+  g.style.top = (below ? (k || t).bottom + 10 : t.top - 10 - r.height) + 'px'
   g.style.setProperty('--x', Math.max(4, Math.min(r.width - 8, t.left + 6 - left)) + 'px')
   glossEl = g
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -363,7 +370,7 @@ function build(article, marks, on) {
         const tag = document.createElement('span')
         tag.className = 'tag'
         tag.textContent = m.tag
-        if (m.note) { tag.classList.add('why'); gloss(tag, m.note, m.c) }
+        if (m.note) { tag.classList.add('why'); gloss(tag, m.note, m.c, { keep: el }) }
         el.appendChild(tag)
       }
       first = false

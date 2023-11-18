@@ -54,6 +54,13 @@ SP.words = {
   // countries; this list is for the ones it takes for first names.
   alsoPlaces: ['chelsea', 'india', 'georgia', 'florence', 'paris', 'sydney', 'phoenix', 'austin', 'madison', 'brooklyn', 'dallas', 'chester', 'lincoln', 'preston', 'charlton', 'victoria', 'virginia', 'carolina', 'adelaide', 'regina', 'savannah', 'denver', 'devon', 'kent', 'albany', 'israel', 'jordan', 'chad', 'kenya', 'asia', 'africa', 'america', 'china', 'ireland', 'holland', 'lourdes', 'valencia', 'aston', 'everton', 'millwall', 'fulham', 'bournemouth', 'brentford', 'burnley', 'reading', 'derby', 'stoke', 'mercedes', 'ferrari', 'tiffany', 'harrods', 'mclaren', 'williams'],
 
+  // football clubs, for names like "Real Madrid" or "Against Real Madrid". the language library
+  // tags "Madrid" as a place but not "Real", so a name only counts as a place when every word is
+  // one, and these slipped through as people. a name with one of these in it is a club unless it
+  // starts with a first name ("Jordan Everton"). kept to words that aren't also common names or
+  // surnames (no "milan", "forest", "villa"), so edit freely.
+  clubs: ['real', 'atletico', 'athletic', 'madrid', 'barcelona', 'arsenal', 'liverpool', 'tottenham', 'spurs', 'newcastle', 'brighton', 'sunderland', 'wolves', 'juventus', 'napoli', 'bayern', 'dortmund', 'leverkusen', 'ajax', 'benfica', 'celtic', 'sevilla', 'villarreal', 'valencia', 'galatasaray', 'fenerbahce'],
+
   // words in an article that say someone isn't a woman or a man. "non-binary actor sam smith".
   // when one of these sits next to a name, the text has told us, and nothing else is guessed.
   identity: ['non-binary', 'nonbinary', 'enby', 'genderqueer', 'gender-queer', 'genderfluid', 'gender-fluid', 'agender', 'they/them'],
@@ -104,7 +111,7 @@ SP.words = {
 
   // little words that can't be someone's first name in a sentence.
   // used to stop "The Minister" or "Downing Street" being read as people.
-  notNames: ['the', 'a', 'an', 'and', 'but', 'or', 'in', 'on', 'at', 'of', 'for', 'to', 'by', 'with', 'from', 'as', 'if', 'it', 'its', 'this', 'that', 'these', 'those', 'there', 'here', 'when', 'while', 'after', 'before', 'during', 'since', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'street', 'road', 'house', 'bank', 'council', 'ministry', 'department', 'university', 'college', 'school', 'party', 'court', 'office', 'news', 'times', 'post', 'club', 'united', 'city', 'county', 'government', 'parliament', 'congress', 'senate', 'commission', 'agency', 'company', 'group', 'trust', 'foundation', 'institute', 'hospital', 'church', 'police', 'army', 'force', 'airport', 'station', 'square', 'avenue', 'park', 'hall', 'centre', 'center', 'museum', 'gallery', 'theatre', 'theater', 'festival', 'awards', 'cup', 'league', 'fc', 'inc', 'ltd', 'plc', 'llc', 'corp'],
+  notNames: ['the', 'a', 'an', 'and', 'but', 'or', 'in', 'on', 'at', 'of', 'for', 'to', 'by', 'with', 'from', 'as', 'if', 'it', 'its', 'this', 'that', 'these', 'those', 'there', 'here', 'when', 'while', 'after', 'before', 'during', 'since', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'street', 'road', 'house', 'bank', 'council', 'ministry', 'department', 'university', 'college', 'school', 'party', 'court', 'office', 'news', 'times', 'post', 'club', 'united', 'city', 'county', 'government', 'parliament', 'congress', 'senate', 'commission', 'agency', 'company', 'group', 'trust', 'foundation', 'institute', 'hospital', 'church', 'police', 'army', 'force', 'airport', 'station', 'square', 'avenue', 'park', 'hall', 'centre', 'center', 'museum', 'gallery', 'theatre', 'theater', 'festival', 'awards', 'cup', 'league', 'fc', 'against', 'who', 'whom', 'whose', 'which', 'what', 'where', 'why', 'how', 'then', 'into', 'over', 'under', 'between', 'about', 'through', 'without', 'within', 'inc', 'ltd', 'plc', 'llc', 'corp'],
 }
 
 // a word with its ending trimmed off, so it can be looked up in the lists:
