@@ -49,7 +49,7 @@ var FX_STYLES = FX_GROUPS.flat()
 // line, as on main.
 var fxDev = !!SP.fxDev
 var LIVE = {
-  styles: ['crawler', 'letters', 'invert', 'falling', 'jump'],
+  styles: ['crawler', 'letters', 'invert', 'falling', 'jump', 'tumble'],
   amount: 0.4,       // how common and how big the effects are. 1 is everything at full strength
   lineHidden: true,  // the line (and its readout) is invisible
   speed: 0.5,        // half speed. only how the animation looks: it never makes the scan longer
@@ -60,6 +60,8 @@ var LIVE = {
 }
 var fxStyles = [...LIVE.styles] // the ones switched on. none: the plain line
 var fxAmount = LIVE.amount
+// everything the effects do (flicker, moves, falling, settling) runs this many times slower than it was first written
+var SLOW = 1.4
 var fxLineHidden = LIVE.lineHidden
 var FX_SPEEDS = [1, 0.5, 0.25]
 var fxSpeed = LIVE.speed
@@ -309,6 +311,9 @@ SP.fx = function (layer, article, line) {
     ctx = canvas.getContext('2d')
   }
 
+  let T0 = null // the effects' own clock starts when the first frame draws, and runs SLOW times slower than real time
+  const clock = (t) => { if (T0 === null) T0 = t; return T0 + (t - T0) / SLOW }
+  let vis = [] // the words on screen right now. each frame works on these only, so a long article costs no more than a short one
   let lastY = null, dir = 1 // 1: going down, -1: going back up (while reading)
   let art = null // the article's edges on screen, this frame
 
@@ -334,7 +339,7 @@ SP.fx = function (layer, article, line) {
       band.style.opacity = style.band === 'rainbow' ? '.35' : '1'
       band.style.webkitMaskImage = band.style.maskImage = `linear-gradient(${way}, transparent, #000)`
     }
-    if (style.line === 'rainbow') line.style.filter = `hue-rotate(${(t * 0.15) % 360}deg)`
+    if (style.line === 'rainbow') line.style.filter = `hue-rotate(${(clock(t) * 0.15) % 360}deg)`
 
     if (!ctx) return
     const dpr = devicePixelRatio || 1
@@ -350,7 +355,10 @@ SP.fx = function (layer, article, line) {
     if (!words) ({ words, rows } = fxWords(article.root))
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, innerWidth, innerHeight)
-    for (const p of style.paint) p(y, t, null)
+    vis = []
+    for (const w of words) { const vy = w.y - scrollY; if (vy < innerHeight + 60 && vy + w.h > -60) vis.push(w) }
+    const ts = clock(t)
+    for (const p of style.paint) p(y, ts, null)
     ctx.globalAlpha = 1
   }
 
@@ -359,7 +367,7 @@ SP.fx = function (layer, article, line) {
   // calls fn for every word on screen near the line. d: how far the line has gone past
   // the word (negative: the line hasn't got there yet). x, vy: where it is on screen
   function near(y, behind, ahead, pick, fn) {
-    for (const w of words) {
+    for (const w of vis) {
       const vy = w.y - scrollY
       if (vy > innerHeight + 40 || vy + w.h < -40) continue
       const d = (y - (w.y + w.h / 2)) * dir
@@ -402,8 +410,10 @@ SP.fx = function (layer, article, line) {
     const BEHIND = 130, AHEAD = 18, HOT = 30
     ctx.lineWidth = 1
     let prev = null
-    near(y, BEHIND, AHEAD, pick, (w, d, x, vy) => {
-      const a = d < 0 ? (1 + d / AHEAD) * 0.5 : 1 - d / BEHIND
+    near(y, BEHIND * 1.4, AHEAD, pick, (w, d, x, vy) => {
+      const reach = BEHIND * (0.6 + 0.8 * fxRand(w.i, 83)) // each box lets go at its own distance
+      if (d > reach) return
+      const a = d < 0 ? (1 + d / AHEAD) * 0.5 : 1 - d / reach
       const flick = fxRand(w.i, Math.floor(t / 60))
       const hot = d >= 0 && d < HOT
       if (hot && flick < 0.3) return // near the line, boxes blink
@@ -443,9 +453,11 @@ SP.fx = function (layer, article, line) {
   function paintLetters(y, t, pick) {
     const BEHIND = 110
     ctx.textBaseline = 'middle'
-    near(y, BEHIND, 10, pick, (w, d, x0, vy) => {
+    near(y, BEHIND * 1.5, 10, pick, (w, d, x0, vy) => {
       if (fxRand(w.i, 41) >= AMT) return // only some of the words
-      const k = Math.max(0, d) / BEHIND // 0 at the line, 1 settled
+      const reach = BEHIND * (0.6 + 0.9 * fxRand(w.i, 81)) // some words settle sooner, some later
+      if (d > reach) return
+      const k = Math.max(0, d) / reach // 0 at the line, 1 settled
       const lift = 1 - k
       ctx.font = w.font
       ctx.globalAlpha = 0.95 * (1 - k * k)
@@ -484,8 +496,10 @@ SP.fx = function (layer, article, line) {
   function paintInvert(y, t, pick) {
     const BEHIND = 120, AHEAD = 20
     const tick = Math.floor(t / 85)
-    near(y, BEHIND, AHEAD, pick, (w, d, x, vy) => {
-      const heat = d < 0 ? 1 + d / AHEAD : 1 - d / BEHIND // 1 at the line, 0 at the edges
+    near(y, BEHIND * 1.5, AHEAD, pick, (w, d, x, vy) => {
+      const reach = BEHIND * (0.6 + 0.9 * fxRand(w.i, 85))
+      if (d > reach) return
+      const heat = d < 0 ? 1 + d / AHEAD : 1 - d / reach // 1 at the line, 0 at the edges
       const whole = fxRand(w.rk, tick) < 0.07 * heat * AMT
       if (!whole && fxRand(w.i, tick) > 0.55 * heat * heat * AMT) return
       ctx.globalAlpha = 1
@@ -500,55 +514,69 @@ SP.fx = function (layer, article, line) {
   // turn, hop, or a mix. the real word is hidden while its copy moves, so it seems to leave
   // the line, and it lands back exactly where it was. a word that's already moving keeps
   // going even if the line has moved on.
-  const MOVE = 1000
+  // no two words take the same time: each move is 75% to 165% of its usual length, and a tumble
+  // takes about twice as long as the rest, holds its pose longer and settles back later, so
+  // things don't all return to normal together.
   const busy = new Set() // words some move is playing on right now, so two moves never land on one word
-  const moving = {} // per style: { go: Map(word number -> {w, born}), seen: Set(word numbers) }
+  const moving = {} // per style: { cfg, go: Map(word number -> {w, born, dur}), seen: Set(word numbers) }
   const ease2 = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2)
   function paintMove(name, cfg, y, t, pick) {
-    const m = moving[name] || (moving[name] = { go: new Map(), seen: new Set() })
+    const m = moving[name] || (moving[name] = { cfg, go: new Map(), seen: new Set() })
     // pick the words the line has just reached
     near(y, 60, 40, pick, (w, d) => {
       if (d < 0) { m.seen.delete(w.i); return } // line hasn't got here (or has gone back up): can go again
       if (m.seen.has(w.i) || m.go.size > 120 || busy.has(w.i)) return
       m.seen.add(w.i)
-      // each move has its own seed, so with several switched on they pick different words
-      if (w.text.length > 3 && fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0)) < 0.25 * AMT) { m.go.set(w.i, { w, born: t }); busy.add(w.i) }
-    })
-    // play every move that's in progress
-    for (const [i, g] of m.go) {
-      const w = g.w, k = (t - g.born) / MOVE
-      if (k >= 1) { m.go.delete(i); busy.delete(i); continue }
-      const vy = w.y - scrollY, x = w.x - scrollX
-      if (vy > innerHeight + 60 || vy + w.h < -60) continue
-      // 0 -> 1 quickly, hold, then back to 0
-      const a = k < 0.25 ? 1 - Math.pow(1 - k / 0.25, 3) : k < 0.6 ? 1 : 1 - ease2((k - 0.6) / 0.4)
-      const scale = 1 + (cfg.scale - 1) * (0.5 + 0.5 * AMT) * a
-      const turn = cfg.spin ? ease2(k) * Math.PI * 2 : 0
-      const hop = cfg.hop ? -cfg.hop * (0.5 + 0.5 * AMT) * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) : 0
-      ctx.globalAlpha = 1
-      ctx.fillStyle = bg // the real word is hidden for now
-      ctx.fillRect(x - 1, vy, w.w + 2, w.h)
-      ctx.save()
-      ctx.translate(x + w.w / 2, vy + w.h / 2 + hop)
-      ctx.rotate(turn)
-      ctx.scale(scale, scale)
-      if (cfg.pad) { // a block behind it, in the scan colour, growing with it
-        ctx.globalAlpha = Math.min(1, a * 1.5)
-        ctx.fillStyle = C.hot
-        ctx.fillRect(-w.w / 2 - 3, -w.h / 2 - 1, w.w + 6, w.h + 2)
+      // each move has its own seed, so with several switched on they pick different words.
+      // a rare one (the tumble) gets rarer still as the amount comes down
+      const chance = 0.25 * AMT * (cfg.rare ? AMT : 1)
+      if (w.text.length > 3 && fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0)) < chance) {
+        m.go.set(w.i, { w, born: t, name, dur: cfg.dur * (0.75 + 0.9 * fxRand(w.i, 71)) })
+        busy.add(w.i)
       }
-      ctx.globalAlpha = 1
-      ctx.font = w.font
-      ctx.textBaseline = 'alphabetic'
-      ctx.fillStyle = cfg.pad && a > 0.2 ? C.on : cfg.spin && !cfg.pad ? C.hot : w.color
-      ctx.fillText(w.text, -w.w / 2, -w.h / 2 + ascent(w))
-      ctx.restore()
+    })
+    playMoves(t, m)
+  }
+  // play every move that's in progress (all styles, or just one). also used to let them finish after the sweep ends
+  function playMoves(t, only) {
+    for (const m of only ? [only] : Object.values(moving)) {
+      const cfg = m.cfg
+      for (const [i, g] of m.go) {
+        const w = g.w, k = (t - g.born) / g.dur
+        if (k >= 1) { m.go.delete(i); busy.delete(i); continue }
+        const vy = w.y - scrollY, x = w.x - scrollX
+        if (vy > innerHeight + 60 || vy + w.h < -60) continue
+        // 0 -> 1 quickly, hold, then back to 0
+        const a = k < cfg.up ? 1 - Math.pow(1 - k / cfg.up, 3) : k < cfg.hold ? 1 : 1 - ease2((k - cfg.hold) / (1 - cfg.hold))
+        const scale = 1 + (cfg.scale - 1) * (0.5 + 0.5 * AMT) * a
+        const turn = cfg.spin ? ease2(Math.min(1, k / (cfg.spinEnd || 1))) * Math.PI * 2 : 0
+        const hop = cfg.hop ? -cfg.hop * (0.5 + 0.5 * AMT) * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) : 0
+        ctx.globalAlpha = 1
+        ctx.fillStyle = bg // the real word is hidden for now
+        ctx.fillRect(x - 1, vy, w.w + 2, w.h)
+        ctx.save()
+        ctx.translate(x + w.w / 2, vy + w.h / 2 + hop)
+        ctx.rotate(turn)
+        ctx.scale(scale, scale)
+        if (cfg.pad) { // a block behind it, in the scan colour, growing with it
+          ctx.globalAlpha = Math.min(1, a * 1.5)
+          ctx.fillStyle = C.hot
+          ctx.fillRect(-w.w / 2 - 3, -w.h / 2 - 1, w.w + 6, w.h + 2)
+        }
+        ctx.globalAlpha = 1
+        ctx.font = w.font
+        ctx.textBaseline = 'alphabetic'
+        ctx.fillStyle = cfg.pad && a > 0.2 ? C.on : cfg.spin && !cfg.pad ? C.hot : w.color
+        ctx.fillText(w.text, -w.w / 2, -w.h / 2 + ascent(w))
+        ctx.restore()
+      }
     }
   }
-  function paintPop(y, t, pick) { paintMove('pop', { scale: 2.1, pad: true }, y, t, pick) }
-  function paintSpin(y, t, pick) { paintMove('spin', { scale: 1.35, spin: true }, y, t, pick) }
-  function paintJump(y, t, pick) { paintMove('jump', { scale: 1.15, hop: 16 }, y, t, pick) }
-  function paintTumble(y, t, pick) { paintMove('tumble', { scale: 2.4, spin: true, pad: true }, y, t, pick) }
+  function paintPop(y, t, pick) { paintMove('pop', { scale: 2.1, pad: true, dur: 1000, up: 0.25, hold: 0.6 }, y, t, pick) }
+  function paintSpin(y, t, pick) { paintMove('spin', { scale: 1.35, spin: true, dur: 1100, up: 0.25, hold: 0.6 }, y, t, pick) }
+  function paintJump(y, t, pick) { paintMove('jump', { scale: 1.15, hop: 16, dur: 800, up: 0.25, hold: 0.6 }, y, t, pick) }
+  // the tumble turns over by 65% of its time, then stays big until half way and shrinks back slowly
+  function paintTumble(y, t, pick) { paintMove('tumble', { scale: 2.4, spin: true, pad: true, rare: true, dur: 1600, up: 0.18, hold: 0.5, spinEnd: 0.65 }, y, t, pick) }
 
   // as the line passes, some letters drop out and fall, spinning. the gap they leave
   // fills back in a second later
@@ -567,6 +595,9 @@ SP.fx = function (layer, article, line) {
           x: w.x + c.x, y: w.y + ascent(w),
           vx: (fxRand(seed, 6) - 0.5) * 1.6, vy: -fxRand(seed, 7) * 3, r: 0, vr: (fxRand(seed, 8) - 0.5) * 0.25,
           born: t, color: fxRand(seed, 9) < 0.25 ? C.hot : w.color,
+          // each letter falls and lets go at its own pace: lighter ones drift, some gaps stay empty longer
+          g: 0.28 + fxRand(seed, 12) * 0.24, life: 1800 + fxRand(seed, 13) * 1500,
+          hold: 350 + fxRand(seed, 14) * 700, fill: 400 + fxRand(seed, 15) * 900,
         })
       }
     })
@@ -578,18 +609,18 @@ SP.fx = function (layer, article, line) {
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]
       const age = t - p.born
-      if (age > 2400) { parts.splice(i, 1); continue }
-      p.vy += 0.4 * dt
+      if (age > p.life) { parts.splice(i, 1); continue }
+      p.vy += p.g * dt
       p.x += p.vx * dt
       p.y += p.vy * dt
       p.r += p.vr * dt
       // the hole where it was, filling back in after a moment
-      const hole = age < 500 ? 1 : Math.max(0, 1 - (age - 500) / 700)
+      const hole = age < p.hold ? 1 : Math.max(0, 1 - (age - p.hold) / p.fill)
       if (hole > 0) { ctx.globalAlpha = hole; ctx.fillStyle = bg; ctx.fillRect(p.ox - scrollX, p.oy - scrollY, p.ow + 0.5, p.oh) }
     }
     for (const p of parts) {
       const age = t - p.born
-      ctx.globalAlpha = Math.max(0, 1 - age / 2400)
+      ctx.globalAlpha = Math.max(0, 1 - age / p.life)
       ctx.save()
       ctx.translate(p.x - scrollX, p.y - scrollY)
       ctx.rotate(p.r)
@@ -676,15 +707,17 @@ SP.fx = function (layer, article, line) {
         setTimeout(() => el.remove(), 600)
       }
     }
-    if (!parts.length || !ctx) return fade()
-    // let anything still falling land first
-    const end = performance.now() + 1400
+    const active = () => parts.length || Object.values(moving).some((m) => m.go.size)
+    if (!active() || !ctx) return fade()
+    // let anything still falling or mid-move finish first (the slow ones, like tumbles, recover last)
+    const end = performance.now() + 4000
     const tail = (t) => {
       if (!canvas.isConnected) return
       ctx.setTransform(devicePixelRatio || 1, 0, 0, devicePixelRatio || 1, 0, 0)
       ctx.clearRect(0, 0, innerWidth, innerHeight)
-      stepFalling(t)
-      if (t < end && parts.length) requestAnimationFrame(tail)
+      stepFalling(clock(t))
+      playMoves(clock(t))
+      if (t < end && active()) requestAnimationFrame(tail)
       else fade()
     }
     requestAnimationFrame(tail)

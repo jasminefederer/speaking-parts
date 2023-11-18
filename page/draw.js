@@ -187,17 +187,27 @@ SP.startReading = function (article, label) {
   const speed = SP.fxSpeed ? SP.fxSpeed() : 1 // scan-animation branch: 1 is normal, 0.5 half as fast
   let running = true
   const t0 = performance.now()
+  // the line moves at a steady pace, the same on a short article and a very long one (about 230px a second
+  // at normal speed), and stays in the part of the article you can see, going down and back up like a
+  // scanner bed. before, it crossed the whole article in the same few seconds, so on a long page it flew.
+  const PACE = 230
+  let y = null, way = 1, last = t0
   const loop = (t) => {
     if (!running) return
     const b = bounds(article.root)
-    // slowly down the article and back up, like a scanner bed, until the reading is done
-    const phase = ((t - t0) / (3600 / speed)) % 2
-    const k = ease(phase < 1 ? phase : 2 - phase)
+    let top = Math.max(b.top, scrollY), bottom = Math.min(b.top + b.height, scrollY + innerHeight)
+    if (bottom - top < 40) { top = b.top; bottom = b.top + b.height } // none of it on screen: the whole article
+    if (y === null) y = top
+    // slower at the ends, so it turns round gently
+    const at = Math.min(1, Math.max(0, (y - top) / Math.max(1, bottom - top)))
+    y += way * PACE * speed * (0.6 + 0.4 * Math.sin(Math.PI * at)) * Math.min(100, t - last) / 1000
+    last = t
+    if (y >= bottom) { y = bottom; way = -1 } else if (y <= top) { y = top; way = 1 }
     scan.style.left = b.left + 'px'
     scan.style.width = b.width + 'px'
-    scan.style.top = b.top + k * b.height + 'px'
+    scan.style.top = y + 'px'
     scan.firstChild.textContent = label + '.'.repeat(1 + (Math.floor((t - t0) / 450) % 3))
-    if (fx) fx.frame(b.top + k * b.height, t)
+    if (fx) fx.frame(y, t)
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
@@ -500,11 +510,10 @@ function revealWhenReady(article, verified, score, view) {
   if (SP.fxPanel) SP.fxPanel()
 
   const b = bounds(article.root)
-  // the sweep used to take this long, counting from when reading began. the corner box now shows up
-  // at that time and no later, whatever the animation is doing: the boxes start coming in early enough
+  // the corner box shows up this long after reading began (the old sweep took 3.5 to 8 seconds) and no later, whatever the animation is doing: the boxes start coming in early enough
   // to be done by then, and the animation fades out as they arrive. (if reading itself took longer,
   // they come in the moment it's ready, which is still sooner than the old sweep would have finished.)
-  const least = Math.max(3500, Math.min(8000, b.height * 1.6))
+  const least = 3000 // fixed, however long the article is: the animation is about what's on screen, so a long page needn't wait longer
   const span = Math.min(1200, els.length * 60) // the boxes arrive top to bottom over this long
   const elapsed = performance.now() - reading.since
   const timers = []
