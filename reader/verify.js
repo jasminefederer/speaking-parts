@@ -116,6 +116,9 @@ SP.verify = function (reading, text, nlp) {
     })
     const looks = (p.looks || []).filter((f) => inBounds(f) && same(slice(f), f.word) && SP.words.looks.includes(f.word.toLowerCase()))
 
+    // someone only the ai found has to be on the page as one name: "Eduardo" and "Madrid"
+    // each being somewhere in the article doesn't make an "Eduardo Madrid"
+    if (p.fromAi && p.first && !new RegExp('(^|[^\\p{L}])' + escRe(p.first) + '(\\s+\\S+){0,2}?\\s+' + escRe(p.last) + '($|[^\\p{L}])', 'u').test(text)) { dropped.push({ name: p.name, why: 'only the ai found them, and that name isn\'t on the page' }); continue }
     // a name that could be a team, a place or an organisation has to look like a person (see looksLikePerson below)
     if (!looksLikePerson(p, evidence, nlp)) { dropped.push({ name: p.name, why: p.fromAi ? 'only the ai found them, and nothing in the article shows they\'re a person' : 'one name that\'s also a place or a club, and nothing in the article shows they\'re a person' }); continue }
 
@@ -216,6 +219,8 @@ SP.nameToGuess = function (p, nlp) {
   if (nlp && nlp(only).has('(#Place|#Organization)')) return null
   return only
 }
+
+function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 
 function dedupe(spans) {
   const seen = new Set()

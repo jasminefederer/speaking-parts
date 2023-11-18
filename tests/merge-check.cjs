@@ -52,6 +52,19 @@ checks.push(
   ['ai only: "Chelsea" called "she" is kept, as a woman', get2('Chelsea') && get2('Chelsea').gender === 'woman'],
 )
 
+// a name the ai stitched together from words that are on the page, but never as one name
+const t4 = 'Eduardo Camavinga limped off. Madrid had led early on, and Madrid fans were quiet.'
+const at4 = (s, from = 0) => { const i = t4.indexOf(s, from); return { start: i, end: i + s.length } }
+const v4 = SP.verify(SP.mergeReadings({ reader: 'rules', people: [] }, { reader: 'ai', unfound: [], people: [
+  { name: 'Eduardo Madrid', first: 'Eduardo', last: 'Madrid', mentions: [at4('Madrid'), at4('Madrid', 40)], evidence: [], speech: [], through: [], looks: [] },
+  { name: 'Eduardo Camavinga', first: 'Eduardo', last: 'Camavinga', mentions: [at4('Eduardo Camavinga')], evidence: [], speech: [], through: [], looks: [] },
+] }), t4, nlp)
+checks.push(
+  ['ai only: "Eduardo Madrid", never on the page as one name, is dropped', !v4.people.find((p) => p.last === 'Madrid')],
+  ['ai only: "Eduardo Camavinga", on the page, is kept', !!v4.people.find((p) => p.last === 'Camavinga')],
+  ['the ai\'s "Eduardo Camavinga (Real Madrid)" is read as "Eduardo Camavinga"', (require('../reader/ai.js'), SP.ai.cleanName('Eduardo Camavinga (Real Madrid)') === 'Eduardo Camavinga')],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

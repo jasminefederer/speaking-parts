@@ -15,6 +15,25 @@ globalThis.SP = globalThis.SP || {}
 
 SP.ai = {}
 
+// the model sometimes adds things to a name: "Eduardo Camavinga (Real Madrid)",
+// "Eduardo Camavinga, Real Madrid", "Real Madrid's Eduardo Camavinga". taking the last
+// capitalised word as the surname then makes "Madrid" a person, boxed everywhere the club
+// is. so only the name itself is kept: the run of capitalised words before any bracket,
+// comma or "of", after any "'s". a lowercase "de", "van" or "bin" can sit inside a name.
+SP.ai.cleanName = function (raw) {
+  let name = String(raw || '').trim()
+  name = name.split(/\s*[,(\[;:|/–—]\s*|\s+-\s+/)[0]            // "X (Real Madrid)", "X, Real Madrid"
+  name = name.replace(/^.*[’']s\s+(?=[A-ZÀ-Ö])/, '')                // "Real Madrid's X"
+  const keep = []
+  for (const w of name.split(/\s+/)) {
+    if (/^[A-ZÀ-Ö][\p{L}’'.\-]*$/u.test(w)) keep.push(w)
+    else if (keep.length && /^(de|del|della|der|van|von|bin|bint|al|el|la|le|du|da|dos|di|ibn|ben)$/.test(w)) keep.push(w)
+    else break                                                      // "X of Real Madrid", "X from Madrid"
+  }
+  while (keep.length && /^[a-z]/.test(keep[keep.length - 1])) keep.pop()
+  return keep.slice(0, 4).join(' ').replace(/[’']s$/, '')
+}
+
 var AI_OPTIONS = {
   expectedInputs: [{ type: 'text', languages: ['en'] }],
   expectedOutputs: [{ type: 'text', languages: ['en'] }],
@@ -126,7 +145,7 @@ SP.ai.toReading = function (text, raw) {
 
   const people = {}
   for (const { person, chunk } of raw) {
-    const name = String(person.name || '').replace(/[’']s$/, '').trim()
+    const name = SP.ai.cleanName(person.name)
     const parts = name.split(/\s+/).filter((w) => /^[A-ZÀ-Ö]/.test(w))
     if (!parts.length) continue
     const last = parts[parts.length - 1]
