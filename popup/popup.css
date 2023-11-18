@@ -113,7 +113,7 @@ body { transition: width .3s ease; }
 
 /* the running tally: a line, then a small table, women and men side by side */
 #total .head { margin-bottom: 8px; }
-.tally { display: grid; grid-template-columns: 1fr auto auto; column-gap: 16px; row-gap: 4px; margin-bottom: 10px; }
+.tally { display: grid; grid-template-columns: 1fr auto auto; column-gap: 16px; row-gap: 9px; margin-bottom: 12px; }
 .tally .w, .tally .m { text-align: right; font-size: 10px; letter-spacing: .04em; }
 .tally .w { color: var(--woman); }
 .tally .m { color: var(--man); }
