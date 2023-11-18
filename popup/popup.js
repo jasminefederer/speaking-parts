@@ -104,6 +104,13 @@ async function main() {
     showSetupTag()
   }
 
+  // the scanning animation. on unless you turn it off. the page reads this when it scans.
+  $('animation').checked = settings.animation !== false
+  $('animation').onchange = async (e) => {
+    const cur = (await chrome.storage.local.get('settings')).settings || {}
+    await chrome.storage.local.set({ settings: { ...cur, animation: e.target.checked } })
+  }
+
   // forget my reading: a button that asks first, in the panel, with yes / cancel
   const ask = (open) => { $('forget-ask').classList.toggle('off', !open); $('forget-btn').classList.toggle('off', open) }
   $('forget').onclick = () => ask(true)

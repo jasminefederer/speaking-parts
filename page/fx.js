@@ -1,6 +1,7 @@
-// temporary, on the scan-animation branch only: ways the scan could look.
-// a little panel in the bottom left corner lets you switch between them and
-// replay the scan, on any page you've scanned. draw.js calls SP.fx while the line moves.
+// scan-animation branch: the scanning animation. draw.js calls SP.fx while the line moves.
+// the real extension plays one fixed set (LIVE, below). the demo page (tests/demo.html) has a
+// little panel in the bottom left corner to try every look, switch them on and off together,
+// and replay the scan.
 //
 //   line            what's on main: just the line
 //   trail           the line leaves a fading band of scanlines behind it
@@ -39,29 +40,67 @@ var FX_GROUPS = [
   ['rainbow-sweep', 'rainbow-smear', 'mix'],
 ]
 var FX_STYLES = FX_GROUPS.flat()
-var fxStyles = ['mix'] // the ones switched on. none: the plain line
-// how fast the line travels: 1 is the normal pace, 0.5 half as fast, and so on. draw.js asks for it.
-// the line itself can be made invisible (with its little readout). everything else still plays.
-var fxLineHidden = false
+// ---------------------------------------------------------------------------
+// what plays
+// ---------------------------------------------------------------------------
+// the real extension plays one fixed set (LIVE) with no panel. the demo page
+// (tests/demo.html sets SP.fxDev) shows the panel, starts from the same set, and lets you
+// change everything. in preferences, "play the scanning animation" off gives the plain
+// line, as on main.
+var fxDev = !!SP.fxDev
+var LIVE = {
+  styles: ['crawler', 'letters', 'invert', 'falling', 'jump'],
+  amount: 0.4,       // how common and how big the effects are. 1 is everything at full strength
+  lineHidden: true,  // the line (and its readout) is invisible
+  speed: 0.5,        // half speed
+  when: 'after',     // the name boxes arrive once the sweep has finished
+  boxes: ['outline'],
+  labels: false,
+  flag: 'orange',
+}
+var fxStyles = [...LIVE.styles] // the ones switched on. none: the plain line
+var fxAmount = LIVE.amount
+var fxLineHidden = LIVE.lineHidden
 var FX_SPEEDS = [1, 0.5, 0.25]
-var fxSpeed = 1
-SP.fxSpeed = () => fxSpeed
+var fxSpeed = LIVE.speed
 // when the name boxes light up: 'with' the line, 'lag' a second or so behind it, or 'after' the sweep
 var FX_WHEN = [['with', 'with line'], ['lag', 'lagging'], ['after', 'at the end']]
-var fxWhen = 'lag'
-SP.fxHighlight = () => fxWhen
-chrome.storage.local.get(['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 'scanBoxes', 'scanBoxesOn', 'scanLineHidden', 'scanLabels']).then(({ scanStyle, scanStyles, scanSpeed, scanWhen, scanBoxes, scanBoxesOn, scanLineHidden, scanLabels }) => {
-  // (older saved choices were a single word: scanStyle, scanBoxes)
-  if (Array.isArray(scanStyles)) fxStyles = scanStyles.filter((x) => FX_STYLES.includes(x))
-  else if (scanStyle) fxStyles = FX_STYLES.includes(scanStyle) && scanStyle !== 'line' ? [scanStyle] : scanStyle === 'both' ? ['trail', 'crawler'] : []
-  if (FX_SPEEDS.includes(scanSpeed)) fxSpeed = scanSpeed
-  if (FX_WHEN.some(([w]) => w === scanWhen)) fxWhen = scanWhen
-  fxLineHidden = scanLineHidden === true
-  fxLabels = scanLabels === true
-  if (Array.isArray(scanBoxesOn)) fxBoxes = scanBoxesOn.filter((x) => FX_BOXES.includes(x))
-  else if (FX_BOXES.includes(scanBoxes) && scanBoxes !== 'normal') fxBoxes = [scanBoxes]
-  fxPaint()
-})
+var fxWhen = LIVE.when
+// the colour of "introduced through someone else / described by looks" (orange on main).
+// [night, day]. orange isn't listed: it's the one already in draw.js.
+var FX_FLAGS = { orange: null, red: ['#ff4b5c', '#d3202f'], green: ['#35e07a', '#0b8a4a'], cyan: ['#3ddcff', '#0a86a8'] }
+var fxFlag = LIVE.flag
+
+// preferences: "play the scanning animation". off: no effects, plain line, boxes with the line
+var fxEnabled = true
+function fxLoadSettings(settings) { fxEnabled = fxDev || !settings || settings.animation !== false }
+chrome.storage.local.get('settings').then(({ settings }) => fxLoadSettings(settings))
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c) => { if (c.settings) fxLoadSettings(c.settings.newValue) })
+
+// how fast the line travels: 1 is the normal pace, 0.5 half as fast, and so on. draw.js asks for these.
+SP.fxSpeed = () => (fxEnabled ? fxSpeed : 1)
+SP.fxHighlight = () => (fxEnabled ? fxWhen : 'with')
+
+var FX_KEYS = ['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 'scanBoxes', 'scanBoxesOn', 'scanLineHidden', 'scanLabels', 'scanAmount', 'scanFlag']
+if (!fxDev) {
+  // choices saved from when the panel was in the real extension would override the fixed set: clear them
+  if (chrome.storage.local.remove) chrome.storage.local.remove(FX_KEYS)
+} else {
+  chrome.storage.local.get(FX_KEYS).then(({ scanStyle, scanStyles, scanSpeed, scanWhen, scanBoxes, scanBoxesOn, scanLineHidden, scanLabels, scanAmount, scanFlag }) => {
+    // (older saved choices were a single word: scanStyle, scanBoxes)
+    if (Array.isArray(scanStyles)) fxStyles = scanStyles.filter((x) => FX_STYLES.includes(x))
+    else if (scanStyle) fxStyles = FX_STYLES.includes(scanStyle) && scanStyle !== 'line' ? [scanStyle] : scanStyle === 'both' ? ['trail', 'crawler'] : []
+    if (FX_SPEEDS.includes(scanSpeed)) fxSpeed = scanSpeed
+    if (FX_WHEN.some(([w]) => w === scanWhen)) fxWhen = scanWhen
+    if (typeof scanLineHidden === 'boolean') fxLineHidden = scanLineHidden
+    if (typeof scanLabels === 'boolean') fxLabels = scanLabels
+    if (typeof scanAmount === 'number') fxAmount = scanAmount
+    if (scanFlag in FX_FLAGS) fxFlag = scanFlag
+    if (Array.isArray(scanBoxesOn)) fxBoxes = scanBoxesOn.filter((x) => FX_BOXES.includes(x))
+    else if (FX_BOXES.includes(scanBoxes) && scanBoxes !== 'normal') fxBoxes = [scanBoxes]
+    fxPaint()
+  })
+}
 
 
 // ---------------------------------------------------------------------------
@@ -78,9 +117,9 @@ chrome.storage.local.get(['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 's
 // (guessed, or unknown) keep their own edge and get the ring just outside it, because
 // the line style says how sure the scan was.
 // ---------------------------------------------------------------------------
-var fxLabels = false // labels match the outlines (a separate toggle, so it works with any outline setting)
+var fxLabels = LIVE.labels // labels match the outlines (a separate toggle, so it works with any outline setting)
 var FX_BOXES = ['normal', 'outline', 'rainbow', 'wipe', 'pulse']
-var fxBoxes = [] // the ones switched on. none: normal. (rainbow, wipe and pulse are outline-only too)
+var fxBoxes = [...LIVE.boxes] // the ones switched on. none: normal. (rainbow, wipe and pulse are outline-only too)
 var FX_BOXES_CSS = `
 .layer[data-fx-boxes] .box { --fill: transparent; background: transparent; }
 .layer[data-fx-boxes] .box.on { animation: fx-in .9s cubic-bezier(.2,.8,.2,1) both; }
@@ -131,9 +170,12 @@ function fxApplyBoxes(layer) {
     style.textContent = FX_BOXES_CSS
     root.appendChild(style)
   }
-  if (fxLabels) layer.dataset.fxLabels = ''
+  if (fxEnabled && fxLabels) layer.dataset.fxLabels = ''
   else delete layer.dataset.fxLabels
-  const on = fxBoxes.filter((o) => o !== 'normal')
+  const flag = fxEnabled && FX_FLAGS[fxFlag]
+  if (flag) layer.style.setProperty('--flag', layer.classList.contains('day') ? flag[1] : flag[0])
+  else layer.style.removeProperty('--flag')
+  const on = fxEnabled ? fxBoxes.filter((o) => o !== 'normal') : []
   if (!on.length) delete layer.dataset.fxBoxes
   else layer.dataset.fxBoxes = on.join(' ')
 }
@@ -206,8 +248,8 @@ function fxWords(root) {
 // or nothing at all for the plain line (and for people who've asked for less motion)
 SP.fx = function (layer, article, line) {
   fxApplyBoxes(layer) // before anything can stop early: the box outlines are separate from the sweep
-  line.style.visibility = fxLineHidden ? 'hidden' : '' // likewise the line being invisible
-  if (!fxStyles.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
+  line.style.visibility = fxEnabled && fxLineHidden ? 'hidden' : '' // likewise the line being invisible
+  if (!fxEnabled || !fxStyles.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
 
   // what each style is made of: a band behind the line, a different line, and painters
   const STYLES = {
@@ -239,6 +281,7 @@ SP.fx = function (layer, article, line) {
   const css = getComputedStyle(layer)
   const C = { hot: css.getPropertyValue('--woman').trim(), cool: css.getPropertyValue('--unknown').trim(), on: css.getPropertyValue('--on').trim() }
   const bg = fxPageBg(article.root)
+  const AMT = fxAmount // 1: full strength. less: rarer and smaller
 
   // the band behind the line: faint scanlines, or a rainbow, fading out the further back it goes
   const BAND = 170
@@ -399,6 +442,7 @@ SP.fx = function (layer, article, line) {
     const BEHIND = 110
     ctx.textBaseline = 'middle'
     near(y, BEHIND, 10, pick, (w, d, x0, vy) => {
+      if (fxRand(w.i, 41) >= AMT) return // only some of the words
       const k = Math.max(0, d) / BEHIND // 0 at the line, 1 settled
       const lift = 1 - k
       ctx.font = w.font
@@ -406,7 +450,7 @@ SP.fx = function (layer, article, line) {
       for (const [j, c] of letters(w).entries()) {
         const x = x0 + c.x
         const seed = w.i * 31 + j
-        const wave = Math.sin(x * 0.045 + t * 0.006 + w.i * 0.7) * 16 * lift
+        const wave = Math.sin(x * 0.045 + t * 0.006 + w.i * 0.7) * 16 * (0.5 + 0.5 * AMT) * lift
         const jitter = (fxRand(seed, Math.floor(t / 50)) - 0.5) * 6 * lift
         const scrambled = fxRand(seed, Math.floor(t / 90)) > k * 1.3
         const shown = scrambled ? GLYPHS[Math.floor(fxRand(seed, Math.floor(t / 70)) * GLYPHS.length)] : c.ch
@@ -440,8 +484,8 @@ SP.fx = function (layer, article, line) {
     const tick = Math.floor(t / 85)
     near(y, BEHIND, AHEAD, pick, (w, d, x, vy) => {
       const heat = d < 0 ? 1 + d / AHEAD : 1 - d / BEHIND // 1 at the line, 0 at the edges
-      const whole = fxRand(w.rk, tick) < 0.07 * heat
-      if (!whole && fxRand(w.i, tick) > 0.55 * heat * heat) return
+      const whole = fxRand(w.rk, tick) < 0.07 * heat * AMT
+      if (!whole && fxRand(w.i, tick) > 0.55 * heat * heat * AMT) return
       ctx.globalAlpha = 1
       ctx.fillStyle = w.color
       ctx.fillRect(x - 1, vy, w.w + 2, w.h)
@@ -466,7 +510,7 @@ SP.fx = function (layer, article, line) {
       if (m.seen.has(w.i) || m.go.size > 120 || busy.has(w.i)) return
       m.seen.add(w.i)
       // each move has its own seed, so with several switched on they pick different words
-      if (w.text.length > 3 && fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0)) < 0.25) { m.go.set(w.i, { w, born: t }); busy.add(w.i) }
+      if (w.text.length > 3 && fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0)) < 0.25 * AMT) { m.go.set(w.i, { w, born: t }); busy.add(w.i) }
     })
     // play every move that's in progress
     for (const [i, g] of m.go) {
@@ -476,9 +520,9 @@ SP.fx = function (layer, article, line) {
       if (vy > innerHeight + 60 || vy + w.h < -60) continue
       // 0 -> 1 quickly, hold, then back to 0
       const a = k < 0.25 ? 1 - Math.pow(1 - k / 0.25, 3) : k < 0.6 ? 1 : 1 - ease2((k - 0.6) / 0.4)
-      const scale = 1 + (cfg.scale - 1) * a
+      const scale = 1 + (cfg.scale - 1) * (0.5 + 0.5 * AMT) * a
       const turn = cfg.spin ? ease2(k) * Math.PI * 2 : 0
-      const hop = cfg.hop ? -cfg.hop * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) : 0
+      const hop = cfg.hop ? -cfg.hop * (0.5 + 0.5 * AMT) * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) : 0
       ctx.globalAlpha = 1
       ctx.fillStyle = bg // the real word is hidden for now
       ctx.fillRect(x - 1, vy, w.w + 2, w.h)
@@ -515,7 +559,7 @@ SP.fx = function (layer, article, line) {
       if (parts.length > 1500) return
       for (const [j, c] of letters(w).entries()) {
         const seed = w.i * 31 + j
-        if (fxRand(seed, 5) > 0.45 || !/\S/.test(c.ch)) continue
+        if (fxRand(seed, 5) > 0.45 * AMT || !/\S/.test(c.ch)) continue
         parts.push({
           ch: c.ch, font: w.font, ox: w.x + c.x, oy: w.y, ow: c.w, oh: w.h,
           x: w.x + c.x, y: w.y + ascent(w),
@@ -653,6 +697,8 @@ var fxHost = null
 function fxPaint() {
   if (!fxHost) return
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-s]')) b.classList.toggle('on', b.dataset.s === 'line' ? !fxStyles.length : fxStyles.includes(b.dataset.s))
+  for (const b of fxHost.shadowRoot.querySelectorAll('[data-a]')) b.classList.toggle('on', Number(b.dataset.a) === fxAmount)
+  for (const b of fxHost.shadowRoot.querySelectorAll('[data-f]')) b.classList.toggle('on', b.dataset.f === fxFlag)
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-lb]')) b.classList.toggle('on', fxLabels)
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-l]')) b.classList.toggle('on', fxLineHidden)
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-o]')) b.classList.toggle('on', b.dataset.o === 'normal' ? !fxBoxes.length : fxBoxes.includes(b.dataset.o))
@@ -661,6 +707,7 @@ function fxPaint() {
 }
 
 SP.fxPanel = function () {
+  if (!fxDev) return // the real extension has no panel
   const old = document.getElementById('sp-fx-panel')
   if (old) old.remove() // left over from before the scripts were loaded again
   fxHost = document.createElement('div')
@@ -680,8 +727,10 @@ SP.fxPanel = function () {
     .x { margin-left: auto; border: none; color: #8b8a83; }
   </style>
   <div class="p">
-    <div class="row"><i>scan style (temporary): switch any on or off</i><button class="x" title="hide">×</button></div>
+    <div class="row"><i>scan style (demo): switch any on or off</i><button class="x" title="hide">×</button></div>
     ${FX_GROUPS.map((g) => `<div class="row">${g.map((s) => `<button data-s="${s}">${s.replace('-', ' ')}</button>`).join('')}</div>`).join('')}
+    <div class="row"><i>amount</i><button data-a="1">full</button><button data-a="0.4">subtle</button></div>
+    <div class="row"><i>flag colour</i>${Object.keys(FX_FLAGS).map((f) => `<button data-f="${f}">${f}</button>`).join('')}</div>
     <div class="row"><i>the line</i><button data-l="hide">invisible</button></div>
     <div class="row"><i>line speed</i>${FX_SPEEDS.map((v) => `<button data-v="${v}">${v === 1 ? '1×' : v === 0.5 ? '½×' : '¼×'}</button>`).join('')}</div>
     <div class="row"><i>highlights</i>${FX_WHEN.map(([w, label]) => `<button data-w="${w}">${label}</button>`).join('')}</div>
@@ -697,6 +746,18 @@ SP.fxPanel = function () {
       const s = b.dataset.s
       fxStyles = s === 'line' ? [] : fxStyles.includes(s) ? fxStyles.filter((x) => x !== s) : [...fxStyles, s]
       chrome.storage.local.set({ scanStyles: fxStyles })
+      fxPaint()
+      SP.replay(false)
+    }
+    if (b.dataset.a) {
+      fxAmount = Number(b.dataset.a)
+      chrome.storage.local.set({ scanAmount: fxAmount })
+      fxPaint()
+      SP.replay(false)
+    }
+    if (b.dataset.f) {
+      fxFlag = b.dataset.f
+      chrome.storage.local.set({ scanFlag: fxFlag })
       fxPaint()
       SP.replay(false)
     }
