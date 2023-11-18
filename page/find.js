@@ -81,7 +81,8 @@ function skip(el, root, caption) {
 // an author card. they're kept in the text (so a box can be drawn on them) but
 // marked, so the reader never mistakes the author for a source.
 SP.AUTHOR_SEL = '[rel~="author"], [itemprop="author"], [class*="byline" i], [class*="author" i], [id*="byline" i], [id*="author" i], [data-testid*="byline" i], [data-testid*="author" i]'
-SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|promo|share|social|outbrain|taboola)/i
+// ("authority" is here because it contains "author": wikipedia's "authority control" box of library links was being read as a byline)
+SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|promo|share|social|outbrain|taboola|authorit)/i
 
 // links to an author's page (/author/..., /profile/...) work the same on any site.
 // a link inside a paragraph is more likely a source or a related story, so those are ignored.
@@ -99,6 +100,14 @@ function authorLinks(scope) {
     if (!bad) out.push(a)
   }
   return out
+}
+
+// a page written by many people, like a wiki article: it has no single author, so none is looked for.
+// (checked by the page's own generator tag, and by name for the wikimedia sites and fandom)
+function isCollective(doc) {
+  const gen = doc.querySelector('meta[name="generator" i]')
+  if (gen && /^mediawiki/i.test(gen.content)) return true
+  return /(^|\.)(wikipedia|wikimedia|wikibooks|wikiquote|wikisource|wikiversity|wikivoyage|wiktionary|wikinews|fandom)\.(org|com)$/i.test(location.hostname)
 }
 
 function authorElements(root) {
@@ -166,7 +175,8 @@ SP.findArticle = function (doc) {
   const root = pickRoot(doc)
   if (!root) return null
 
-  const authorEls = authorElements(root)
+  const collective = isCollective(doc)
+  const authorEls = collective ? [] : authorElements(root)
 
   // the paragraphs, headings and quotes inside it, skipping containers that hold other blocks
   const BLOCKS = 'h1, h2, h3, h4, p, blockquote, li, figcaption'
@@ -179,7 +189,7 @@ SP.findArticle = function (doc) {
     if (!t) return false
     // a block that is (or sits in) a byline, or is a short "by ..." line, is the author's
     const inAuthor = authorEls.some((a) => a.contains(b) || (b.contains(a) && t.length <= 200))
-    if (inAuthor || (/^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
+    if (inAuthor || (!collective && /^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
     // mostly link text: a headline pointing at another story, not this one
     if (linkShare(b) > 0.6) return false
     const caption = !!b.closest(SP.CAPTION)
@@ -230,7 +240,8 @@ SP.findArticle = function (doc) {
     map,
     authorRegions, // spans of `text` that belong to the author
     captionRegions, // spans of `text` that are image captions
-    authorHints: authorHints(doc, root.closest('main, [role="main"]') || root.parentElement || root), // names the page's metadata gives, with their source
+    authorHints: collective ? [] : authorHints(doc, root.closest('main, [role="main"]') || root.parentElement || root), // names the page's metadata gives, with their source
+    collective, // written by many people: no single author
     url: location.href.split('#')[0],
     host: location.hostname.replace(/^www\./, ''),
     title: doc.title,

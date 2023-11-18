@@ -342,3 +342,7 @@ the four groups (appearance, accuracy, privacy, reset) and the footer arrow are 
 
 **2026-12-11. the corner box says "expand" and "minimise".**
 the hover notes on the corner box's + and – buttons said "open it up" and "make it smaller". they now say "expand" and "minimise".
+
+**2026-12-11. wikipedia has no author, and "authority" isn't "author".**
+the philosophy article on wikipedia said "written by Czech Republic (gender not known), İslâm Ansiklopedisi (gender not known) and a man (guessed from his name)". none of those are people. the page-finder looks for anything with "author" in its class, and wikipedia's "authority control" box (the strip of library catalogue links at the bottom: GND, BnF data, Japan, Czech Republic, Yale LUX...) is called `authority-control`. it read the link labels as bylines, and "Yale" as a man's first name. two changes: "authority" is skipped, and pages written by many people (anything built on mediawiki: wikipedia and its sister sites, fandom) get no author at all, since there isn't one. the corner box says "no single author: written by many people" for those, and "no author found" anywhere else that has no clearly named author.
+the corner box also now always names the author when it does find one: "Kate Example (a woman, guessed from her name)". before, it only gave the name when the gender wasn't known, so "a man (guessed from his name)" left you guessing who it meant.

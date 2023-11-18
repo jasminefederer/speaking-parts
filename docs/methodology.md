@@ -141,6 +141,7 @@ what hasn't been tested yet: lots of real articles from real sites, and the buil
 - quotes with unusual phrasing get missed.
 - names: see step 7.
 - it only reads english.
+- a page written by many people (a wiki article) has no single author, so none is looked for.
 - finding the author depends on the page marking them up (a byline, an author box, metadata). some layouts will be missed, and an author found only in metadata has no box. it also can't tell whether a quote is real, only that it is a quote.
 - gender isn't binary. the tool has three outcomes for gender (woman, man, not gendered). it doesn't try to hide that.
 

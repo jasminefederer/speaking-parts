@@ -485,14 +485,16 @@ SP.note = function (message) {
 // ---------------------------------------------------------------------------
 // the small mark in the corner
 // ---------------------------------------------------------------------------
-// "written by a woman (guessed from her name)" / "written by a man and Umir Irfan (gender not known)"
-// when the gender isn't known, the name is given, so you can see who it read as the author
-function authorLine(authors) {
+// "written by Kate Example (a woman, guessed from her name)" / "written by Umir Irfan (gender not known)"
+// the name is always given, so you can see who it read as the author. a wiki has no single author.
+function authorLine(authors, collective) {
+  if (collective) return 'no single author: written by many people'
   if (!authors.length) return 'no author found'
+  // always the name, so you can see who it read as the author: "Kate Example (a woman, guessed from her name)"
   const one = (a) => {
     if (a.gender === 'unknown') return `${a.name} (gender not known)`
-    const guess = a.how === 'name' ? ` (guessed from ${a.gender === 'woman' ? 'her' : 'his'} name)` : ''
-    return 'a ' + a.gender + guess
+    const guess = a.how === 'name' ? `, guessed from ${a.gender === 'woman' ? 'her' : 'his'} name` : ''
+    return `${a.name} (a ${a.gender}${guess})`
   }
   const all = authors.map(one)
   return 'written by ' + (all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])
@@ -673,7 +675,7 @@ function renderBox() {
     if (words) chip.append(make('span', '', words))
     const gap = SP.gap(score.counts)
     if (gap) chip.append(make('span', 'heard', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those quoted`))
-    chip.append(make('i', 'gap-above', authorLine(verified.authors || [])))
+    chip.append(make('i', 'gap-above', authorLine(verified.authors || [], article.collective)))
     // the highlights always stay on after a scan. only in auto mode, where they
     // haven't been drawn yet, is there a link to draw them
     if (quiet) {
