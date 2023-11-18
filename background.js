@@ -17,6 +17,7 @@ const READER_FILES = [
   'reader/verify.js',
   'reader/score.js',
   'page/find.js',
+  'page/fx.js', // scan-animation branch only
   'page/draw.js',
   'page/main.js',
 ]

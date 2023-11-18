@@ -183,22 +183,25 @@ SP.startReading = function (article, label) {
   scan.innerHTML = '<span></span>'
   scan.firstChild.textContent = label
   layer.appendChild(scan)
+  const fx = SP.fx ? SP.fx(layer, article, scan) : null // scan-animation branch: the extra effects (fx.js)
+  const speed = SP.fxSpeed ? SP.fxSpeed() : 1 // scan-animation branch: 1 is normal, 0.5 half as fast
   let running = true
   const t0 = performance.now()
   const loop = (t) => {
     if (!running) return
     const b = bounds(article.root)
     // slowly down the article and back up, like a scanner bed, until the reading is done
-    const phase = ((t - t0) / 3600) % 2
+    const phase = ((t - t0) / (3600 / speed)) % 2
     const k = ease(phase < 1 ? phase : 2 - phase)
     scan.style.left = b.left + 'px'
     scan.style.width = b.width + 'px'
     scan.style.top = b.top + k * b.height + 'px'
     scan.firstChild.textContent = label + '.'.repeat(1 + (Math.floor((t - t0) / 450) % 3))
+    if (fx) fx.frame(b.top + k * b.height, t)
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
-  state = { scan, stop: () => { running = false; scan.remove() } }
+  state = { scan, stop: () => { running = false; scan.remove(); if (fx) fx.stop() } }
 }
 
 // ---------------------------------------------------------------------------
@@ -433,32 +436,62 @@ SP.reveal = function (article, verified, score, view) {
   const b = bounds(article.root)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   // one slow pass, about 600px a second, never quicker than 3.5s or slower than 8s
-  const duration = reduced ? 0 : Math.max(3500, Math.min(8000, b.height * 1.6))
+  const duration = reduced ? 0 : Math.max(3500, Math.min(8000, b.height * 1.6)) / (SP.fxSpeed ? SP.fxSpeed() : 1) // (fx.js can slow it down)
 
   const scan = document.createElement('div')
   scan.className = 'scan'
   scan.innerHTML = '<span></span>'
   layer.appendChild(scan)
+  const fx = SP.fx ? SP.fx(layer, article, scan) : null // scan-animation branch: the extra effects (fx.js)
+  lastShown = { article, verified, score }
+  if (SP.fxPanel) SP.fxPanel()
   const people = verified.people.length
-  let running = true
+  // scan-animation branch (fx.js): when the boxes light up. 'with' the line, 'lag' behind it
+  // by a second or so each, or 'after' the sweep, top to bottom. no motion = straight away.
+  const when = duration && SP.fxHighlight ? SP.fxHighlight() : 'with'
+  els.sort((a, c) => a.y - c.y).forEach((e, i) => { e.rank = i })
+  const jitter = (i) => { const h = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return h - Math.floor(h) } // the same for the same box
+  let running = true, swept = false
   const t0 = performance.now()
   const frame = (t) => {
     if (!running) return
     const k = duration ? ease(Math.min(1, (t - t0) / duration)) : 1
     const y = b.top + k * b.height
-    scan.style.left = b.left + 'px'
-    scan.style.width = b.width + 'px'
-    scan.style.top = y + 'px'
-    let seen = 0
-    for (const e of els) if (e.y <= y) { e.el.classList.add('on'); seen++ }
+    if (k < 1) {
+      scan.style.left = b.left + 'px'
+      scan.style.width = b.width + 'px'
+      scan.style.top = y + 'px'
+      if (fx) fx.frame(y, t)
+    } else if (!swept) { swept = true; setTimeout(() => scan.remove(), 300); if (fx) fx.stop() }
+    let seen = 0, waiting = false
+    for (const e of els) {
+      if (e.lit) { seen++; continue }
+      // the moment the line reaches it (or, for 'after', the moment the sweep ends)
+      if (e.due === undefined && (when === 'after' ? k >= 1 : e.y <= y)) {
+        e.due = t + (when === 'lag' ? 600 + jitter(e.rank) * 1600 : when === 'after' ? Math.min(2500, els.length * 90) * (e.rank / els.length) : 0)
+      }
+      if (e.due !== undefined && t >= e.due) { e.el.classList.add('on'); e.lit = true; seen++ } else waiting = true
+    }
     const found = Math.round((seen / Math.max(1, els.length)) * people)
     scan.firstChild.textContent = `scanning · ${found} ${found === 1 ? 'person' : 'people'} found`
-    if (k < 1) requestAnimationFrame(frame)
-    else { setTimeout(() => scan.remove(), 300); SP.chip(article, verified, score, false, view) }
+    if (k < 1 || waiting) requestAnimationFrame(frame)
+    else SP.chip(article, verified, score, false, view)
   }
   requestAnimationFrame(frame)
-  state = { article, verified, score, stop: () => { running = false; scan.remove() } }
+  state = { article, verified, score, stop: () => { running = false; scan.remove(); if (fx) fx.stop() } }
   window.addEventListener('resize', onResize)
+}
+
+// scan-animation branch only: play the scan again with the last result, for the panel in fx.js.
+// "with reading" does the back-and-forth sweep for a few seconds first, like a real scan.
+var lastShown = null, replayTimer = null
+SP.replay = function (withReading) {
+  clearTimeout(replayTimer)
+  if (!lastShown || !lastShown.article.root.isConnected) return
+  const { article, verified, score } = lastShown
+  if (!withReading) return SP.reveal(article, verified, score)
+  SP.startReading(article, 'scanning')
+  replayTimer = setTimeout(() => SP.reveal(article, verified, score), 4500)
 }
 
 // if the window changes size, the text moves: redraw the boxes where they now are
