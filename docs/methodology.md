@@ -91,7 +91,7 @@ for each person, in the first two mentions only:
 - **through someone else:** a word from the "through" list (wife, widow, mother, mum-of-two, daughter, girlfriend...) attached to their name, or the tabloid way of leaving the name out: "the mum-of-two said".
 - **by their looks:** a word from the looks list (blonde, glamorous, petite...) just before the name, or in the little aside after it.
 
-these get orange boxes with a label: "introduced as husband", "described by looks".
+these get red boxes with a label: "introduced as husband", "described by looks".
 
 ## step 10. the second reader, and the checker
 
@@ -116,7 +116,7 @@ if the ai isn't available on your computer, or it fails, the plain rules take ov
 
 `page/draw.js`. one idea: a thin line sweeps down the article, and boxes light up behind it.
 
-- colour is gender (yellow women, violet men, grey not gendered, orange flags)
+- colour is gender (yellow women, violet men, grey not gendered, red flags)
 - line is how sure (solid, dotted, dashed)
 - nothing on the page is edited. the boxes live in a see-through layer on top, inside a "shadow dom" so the news site's styles can't leak in. (editing a news page's text can break sites built with react and similar.)
 - labels that would overlap slide along to the right.

@@ -36,7 +36,7 @@ across everything you've read, the full results page reduces it to three finding
 
 ## what you see
 
-press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender (in day mode, yellow becomes a deeper aquamarine, since yellow vanishes on white). solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. orange when someone's introduced as somebody's wife or mother, or by how they look.
+press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender (in day mode, yellow becomes a deeper aquamarine, since yellow vanishes on white). solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. red when someone's introduced as somebody's wife or mother, or by how they look.
 
 a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally as a small table, women and men side by side (who's quoted, their share of the quoted words, how many of those named got to speak, how many were framed), with a link to the full results. preferences has a night / day switch (a moon and a sun), which follows your computer until you pick one, and a larger text option that grows every box with it.
 

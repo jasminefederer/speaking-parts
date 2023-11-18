@@ -5,7 +5,7 @@
 //                        (in day mode: deeper aquamarine for women, on a light box)
 //   line   = how sure    solid: the text says so, dotted: guessed from the name,
 //                        dashed: no idea
-//   orange               introduced through someone else, or by their looks
+//   red                  introduced through someone else, or by their looks
 //   underline            where they're given words
 //   inverted label       "author": the person who wrote it. not a source.
 //
@@ -17,13 +17,13 @@ globalThis.SP = globalThis.SP || {}
 var CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
-.layer { --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; --flag: #ff6a3d;
+.layer { --woman: #e4ff3a; --man: #a58cff; --unknown: #b4b3ab; --flag: #ff3b30;
   --bg: #0c0c0b;      /* the corner box and the hover notes */
   --on: #0c0c0b;      /* letters on a coloured label */
   --fg: #ecebe4; --dim: #8b8a83; --edge: #34342f; --edge2: #6b6b62; --shade: rgba(0,0,0,.55);
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
 /* day: light box, dark letters, aquamarine instead of yellow (yellow vanishes on white) */
-.layer.day { --woman: #008a6e; --man: #6e4fe0; --unknown: #6b6a63; --flag: #d9480f;
+.layer.day { --woman: #008a6e; --man: #6e4fe0; --unknown: #6b6a63; --flag: #d92b20;
   --bg: #fafaf7; --on: #fff; --fg: #0c0c0b; --dim: #6b6a63; --edge: #dcdbd3; --edge2: #b9b8ae; --shade: rgba(0,0,0,.18); }
 .layer.hidden .box, .layer.hidden .under { visibility: hidden; }
 
@@ -201,7 +201,7 @@ SP.startReading = function (article, label) {
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
-  state = { scan, stop: () => { running = false; scan.remove(); if (fx) fx.stop() } }
+  state = { scan, reading: true, since: t0, stop: () => { running = false; scan.remove(); if (fx) fx.stop() } }
 }
 
 // ---------------------------------------------------------------------------
@@ -426,6 +426,12 @@ function nudgeTags() {
 // ---------------------------------------------------------------------------
 // view: 'small' or 'full' for the corner box afterwards. left out = your setting.
 SP.reveal = function (article, verified, score, view) {
+  // scan-animation branch (fx.js): "when ready" has no sweep of its own. the animation that has been
+  // playing while the page was read carries on, and the boxes come in once it's played for as long
+  // as the sweep used to take. so the scan is never longer than it was.
+  if (SP.fxHighlight && SP.fxHighlight() === 'ready' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return revealWhenReady(article, verified, score, view)
+  }
   if (state && state.stop) state.stop()
   ensureLayer()
   layer.classList.remove('hidden')
@@ -482,6 +488,42 @@ SP.reveal = function (article, verified, score, view) {
   window.addEventListener('resize', onResize)
 }
 
+function revealWhenReady(article, verified, score, view) {
+  // nothing playing yet (a replay from the panel): start the animation first. this clears the layer, so it comes first
+  if (!(state && state.reading)) SP.startReading(article, 'scanning')
+  const reading = state
+  ensureLayer()
+  layer.classList.remove('hidden')
+  for (const el of [...layer.querySelectorAll('.box, .under, .chip')]) el.remove()
+  const els = build(article, marksFor(verified), false).sort((a, c) => a.y - c.y)
+  lastShown = { article, verified, score }
+  if (SP.fxPanel) SP.fxPanel()
+
+  const b = bounds(article.root)
+  // the sweep used to take this long, counting from when reading began. the corner box now shows up
+  // at that time and no later, whatever the animation is doing: the boxes start coming in early enough
+  // to be done by then, and the animation fades out as they arrive. (if reading itself took longer,
+  // they come in the moment it's ready, which is still sooner than the old sweep would have finished.)
+  const least = Math.max(3500, Math.min(8000, b.height * 1.6))
+  const span = Math.min(1200, els.length * 60) // the boxes arrive top to bottom over this long
+  const elapsed = performance.now() - reading.since
+  const timers = []
+  let animating = true
+  const endAnimation = () => { if (animating) { animating = false; reading.stop() } } // its canvas fades and falling letters land
+  const me = {
+    article, verified, score, pending: true,
+    stop: () => { timers.forEach(clearTimeout); endAnimation(); me.pending = false },
+  }
+  state = me
+  timers.push(setTimeout(endAnimation, Math.max(0, least - 600 - elapsed)))
+  timers.push(setTimeout(() => {
+    me.pending = false
+    els.forEach((e, i) => timers.push(setTimeout(() => e.el.classList.add('on'), span * (i / Math.max(1, els.length)))))
+    timers.push(setTimeout(() => SP.chip(article, verified, score, false, view), span + 500))
+  }, Math.max(0, least - span - 500 - elapsed)))
+  window.addEventListener('resize', onResize)
+}
+
 // scan-animation branch only: play the scan again with the last result, for the panel in fx.js.
 // "with reading" does the back-and-forth sweep for a few seconds first, like a real scan.
 var lastShown = null, replayTimer = null
@@ -499,7 +541,7 @@ var resizeTimer = null
 function onResize() {
   clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
-    if (!state || !state.verified || !layer) return
+    if (!state || !state.verified || !layer || state.pending) return
     for (const el of [...layer.querySelectorAll('.box, .under')]) el.remove()
     build(state.article, marksFor(state.verified), true)
   }, 150)

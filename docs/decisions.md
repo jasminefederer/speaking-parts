@@ -342,3 +342,7 @@ the four groups (appearance, accuracy, privacy, reset) and the footer arrow are 
 
 **2026-12-11. the corner box says "expand" and "minimise".**
 the hover notes on the corner box's + and – buttons said "open it up" and "make it smaller". they now say "expand" and "minimise".
+
+**2026-12-11. the scan has an animation, and the flag colour is red.**
+on the `scan-animation` branch the scan plays effects over the article while it's read: crawler boxes round words, letters that lift and scramble, words flicking inverted, a few letters falling, a few words hopping. the line itself is invisible and moves at half speed, and the effects are turned down (about 40% as common and as big as the full-strength versions). there's no separate sweep any more: the animation plays while the page is read, for at least as long as the old sweep took (3.5 to 8 seconds from when reading began), then the boxes come in together, top to bottom, and the corner box follows. so a scan is never longer than it was. preferences has "play the scanning animation": off gives the old plain line, with boxes lighting as it passes. people who've asked for less motion still get no animation. the demo page (`tests/demo.html`) has a panel to try every look and combine them: it isn't in the real extension.
+the orange for "introduced through someone else / described by looks" is now red (`#ff3b30`, day `#d92b20`). orange sat too close to the acid yellow of women's boxes, and the labels often sit side by side. coral looked pink, and green and cyan were too near yellow and blue.

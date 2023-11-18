@@ -14,7 +14,7 @@ colour is gender:
 - acid yellow `#e4ff3a`: woman (day mode: aquamarine `#008a6e`, violet `#6e4fe0`, on `#fafaf7`)
 - violet `#a58cff`: man (a duller neon, so the page centres women for once)
 - grey `#b4b3ab`: not gendered
-- orange `#ff6a3d`: introduced through someone else, or by their looks
+- red `#ff3b30` (day mode `#d92b20`): introduced through someone else, or by their looks
 
 line is how sure:
 - solid: the text says so

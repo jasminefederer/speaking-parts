@@ -52,23 +52,25 @@ var LIVE = {
   styles: ['crawler', 'letters', 'invert', 'falling', 'jump'],
   amount: 0.4,       // how common and how big the effects are. 1 is everything at full strength
   lineHidden: true,  // the line (and its readout) is invisible
-  speed: 0.5,        // half speed
-  when: 'after',     // the name boxes arrive once the sweep has finished
+  speed: 0.5,        // half speed. only how the animation looks: it never makes the scan longer
+  when: 'ready',     // the boxes come in when the scan is ready
   boxes: ['outline'],
   labels: false,
-  flag: 'orange',
+  flag: 'red',       // the colour in draw.js, so no override
 }
 var fxStyles = [...LIVE.styles] // the ones switched on. none: the plain line
 var fxAmount = LIVE.amount
 var fxLineHidden = LIVE.lineHidden
 var FX_SPEEDS = [1, 0.5, 0.25]
 var fxSpeed = LIVE.speed
-// when the name boxes light up: 'with' the line, 'lag' a second or so behind it, or 'after' the sweep
-var FX_WHEN = [['with', 'with line'], ['lag', 'lagging'], ['after', 'at the end']]
+// when the name boxes light up: 'with' the line, 'lag' a second or so behind it, 'after' the sweep, or
+// 'ready': no sweep at all. the animation plays while the page is read, for at least as long as the sweep
+// used to take (so a scan is never longer), then the boxes come in together
+var FX_WHEN = [['with', 'with line'], ['lag', 'lagging'], ['after', 'at the end'], ['ready', 'when ready']]
 var fxWhen = LIVE.when
-// the colour of "introduced through someone else / described by looks" (orange on main).
-// [night, day]. orange isn't listed: it's the one already in draw.js.
-var FX_FLAGS = { orange: null, red: ['#ff4b5c', '#d3202f'], green: ['#35e07a', '#0b8a4a'], cyan: ['#3ddcff', '#0a86a8'] }
+// the colour of "introduced through someone else / described by looks", to compare in the demo.
+// [night, day]. red isn't an override: it's the one in draw.js now.
+var FX_FLAGS = { orange: ['#ff6a3d', '#d9480f'], red: null, coral: ['#ff7566', '#d94f3f'], green: ['#35e07a', '#0b8a4a'], cyan: ['#3ddcff', '#0a86a8'] }
 var fxFlag = LIVE.flag
 
 // preferences: "play the scanning animation". off: no effects, plain line, boxes with the line
