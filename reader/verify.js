@@ -117,8 +117,11 @@ SP.verify = function (reading, text, nlp) {
     const looks = (p.looks || []).filter((f) => inBounds(f) && same(slice(f), f.word) && SP.words.looks.includes(f.word.toLowerCase()))
 
     // someone only the ai found has to be on the page as one name: "Eduardo" and "Madrid"
-    // each being somewhere in the article doesn't make an "Eduardo Madrid"
-    if (p.fromAi && p.first && !new RegExp('(^|[^\\p{L}])' + escRe(p.first) + '(\\s+\\S+){0,2}?\\s+' + escRe(p.last) + '($|[^\\p{L}])', 'u').test(text)) { dropped.push({ name: p.name, why: 'only the ai found them, and that name isn\'t on the page' }); continue }
+    // each being somewhere in the article doesn't make an "Eduardo Madrid". up to two middle names
+    // are fine, but they have to be names too: not a possessive ("Eduardo Camavinga's Madrid side")
+    // and not a lowercase word. a particle ("de", "van") can sit in a name.
+    const MID = "(?:[\\p{Lu}][\\p{L}.\\-]*|de|del|della|der|van|von|bin|bint|al|el|la|le|du|da|dos|di|ibn|ben)"
+    if (p.fromAi && p.first && !new RegExp('(^|[^\\p{L}])' + escRe(p.first) + '(?:[ \\t]+' + MID + '){0,2}?[ \\t]+' + escRe(p.last) + '($|[^\\p{L}])', 'u').test(text)) { dropped.push({ name: p.name, why: 'only the ai found them, and that name isn\'t on the page' }); continue }
     // a name that could be a team, a place or an organisation has to look like a person (see looksLikePerson below)
     if (!looksLikePerson(p, evidence, nlp)) { dropped.push({ name: p.name, why: p.fromAi ? 'only the ai found them, and nothing in the article shows they\'re a person' : 'one name that\'s also a place or a club, and nothing in the article shows they\'re a person' }); continue }
 
@@ -163,8 +166,8 @@ function looksLikePerson(p, evidence, nlp) {
   const name = String(p.name || p.last || '').trim()
   const words = name.split(/\s+/).filter(Boolean)
   // a football club ("Real Madrid") is never a person, even if a "his" lands near it. it only
-  // gets through if it starts with a first name ("Jordan Everton"), like the place check below.
-  if (words.some((w) => SP.words.clubs.includes(w.toLowerCase())) && !(words.length > 1 && !SP.words.clubs.includes(words[0].toLowerCase()) && !SP.words.alsoPlaces.includes(words[0].toLowerCase()) && SP.guessFromName(words[0], nlp))) return false
+  // gets through if it starts with a first name and doesn't end in the club ("Jordan Everton").
+  if (words.some((w) => SP.words.clubs.includes(w.toLowerCase())) && !(words.length > 1 && !SP.words.clubs.includes(words[words.length - 1].toLowerCase()) && !SP.words.clubs.includes(words[0].toLowerCase()) && !SP.words.alsoPlaces.includes(words[0].toLowerCase()) && SP.guessFromName(words[0], nlp))) return false
   if (evidence.some((e) => e.gender === 'woman' || e.gender === 'man')) return true
   const PLACE = '(#Place|#Organization)' // the language library's tags for places, and for teams and companies
   const terms = nlp ? nlp(name).terms() : null

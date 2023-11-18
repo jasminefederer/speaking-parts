@@ -82,6 +82,20 @@ checks.push(
   ['rules: "Who Mourinho" is just Mourinho', !v6.people.find((p) => /^who /i.test(p.name)) && v6.people.some((p) => p.last === 'Mourinho')],
 )
 
+// the ai hands over "Eduardo Madrid" for "Eduardo Camavinga's Madrid side": the two words are both on the
+// page, with a possessive between them, but that isn't one name. same for a caption running on into a club.
+const t7 = "Eduardo Camavinga's Madrid side pressed high. Madrid scored late, and Madrid held on. Eduardo Camavinga said they were tired. Pass into Eduardo Camavinga Real Madrid players."
+const at7 = (s) => { const i = t7.indexOf(s); return { start: i, end: i + s.length } }
+const ai7 = { reader: 'ai', unfound: [], people: [
+  { name: 'Eduardo Madrid', first: 'Eduardo', last: 'Madrid', mentions: [at7('Madrid')], evidence: [], speech: [], through: [], looks: [] },
+  { name: 'Eduardo Camavinga Madrid', first: 'Eduardo', last: 'Madrid', mentions: [at7('Camavinga Real Madrid')], evidence: [], speech: [], through: [], looks: [] },
+] }
+const v7 = SP.verify(SP.mergeReadings(SP.readWithRules(t7, nlp), ai7), t7, nlp)
+checks.push(
+  ['ai: "Eduardo Madrid" (a possessive between) is not a person', !v7.people.find((p) => /Madrid/.test(p.name))],
+  ['ai: "Eduardo Camavinga" is still there', v7.people.some((p) => p.name === 'Eduardo Camavinga')],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },
