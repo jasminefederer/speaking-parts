@@ -158,7 +158,7 @@ async function countPrefsOpen() {
 // ---------------------------------------------------------------------------
 // one height for home and preferences. a popup is as tall as what's in it, so switching
 // between the two used to make the window jump. now the body is never shorter than the
-// taller of them: each is shown in turn (in the same moment, so you never see it), its
+// taller of them (preferences counted with its warning open): each is shown in turn (in the same moment, so you never see it), its
 // height read, and the larger one kept as the body's min-height. about isn't measured,
 // so it can still grow the popup when it needs the room.
 // ---------------------------------------------------------------------------
@@ -171,6 +171,14 @@ function evenHeights() {
     for (const [el] of views) el.hidden = el.id !== id
     tallest = Math.max(tallest, body.offsetHeight)
   }
+  // preferences with the "forget my reading" warning open is its tallest, so the popup is always
+  // tall enough for it. the rest of the time that room is shared out between the groups
+  const btn = $('forget-btn'), ask = $('forget-ask')
+  const wasAsking = btn.classList.contains('off')
+  btn.classList.add('off'); ask.classList.remove('off')
+  for (const [el] of views) el.hidden = el.id !== 'settings'
+  tallest = Math.max(tallest, body.offsetHeight)
+  btn.classList.toggle('off', wasAsking); ask.classList.toggle('off', !wasAsking)
   for (const [el, hidden] of views) el.hidden = hidden
   body.style.minHeight = tallest + 'px'
 }

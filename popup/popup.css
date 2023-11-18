@@ -30,7 +30,7 @@ button:hover { box-shadow: 0 0 10px var(--woman); }
 #total p { margin-bottom: 6px; }
 .small { font-size: 10px; color: var(--dim); }
 
-footer { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 10px; }
+footer { padding-top: 10px; margin-top: 10px; }
 footer p { margin-bottom: 4px; }
 .auto { display: block; color: var(--dim); margin-bottom: 6px; cursor: pointer; }
 .auto input { accent-color: var(--woman); margin: 0 4px 0 0; vertical-align: -2px; }
@@ -86,9 +86,12 @@ body { position: relative; display: flex; flex-direction: column; }
 .btn.danger { color: var(--woman); border-color: var(--woman); }
 .btn.danger:hover { background: var(--woman); color: var(--bg); }
 .btns { display: flex; gap: 8px; }
-.swap { display: grid; }
-.swap > * { grid-area: 1 / 1; }
-.swap .off { visibility: hidden; }
+.swap .off { display: none; }
+
+/* preferences: the groups and the footer are spread evenly down the popup. the gap is never less
+   than 14px, and anything the popup has to spare is shared out between the gaps */
+#settings { justify-content: space-between; gap: 14px; }
+#settings .sub { margin-top: 0; }
 
 #reader:empty { display: none; }
 

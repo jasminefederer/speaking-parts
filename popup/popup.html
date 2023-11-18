@@ -25,6 +25,8 @@
 
   <!-- preferences and about: each takes the main view's place while it's open -->
   <div id="settings" class="panel" hidden>
+    <!-- four groups and the footer, spread evenly down the popup (see #settings in popup.css) -->
+    <div class="grp">
     <p class="head">preferences</p>
     <p class="sub first">appearance</p>
     <div class="controls">
@@ -38,15 +40,21 @@
         <button type="button" id="size-large" data-gloss="larger text" aria-label="larger text" class="a-large">A</button>
       </div>
     </div>
+    </div>
     <!-- both of these make the reading more accurate. the ai line is empty once it's installed -->
+    <div class="grp">
     <p class="sub">accuracy<span id="accuracy-tag" class="tag" hidden>works best with both on</span></p>
     <p id="reader"></p>
     <label class="auto"><input type="checkbox" id="wikidata"> look up public figures on wikidata</label>
     <p>when an article doesn't say, check public figures' names on wikidata. sends their name only.</p>
+    </div>
+    <div class="grp">
     <p class="sub">privacy</p>
     <p>your tally stays in this browser. it isn't linked to you or to any account, and the articles you read are never sent anywhere.</p>
+    </div>
+    <div class="grp">
     <p class="sub">reset</p>
-    <!-- the button and its warning sit in the same spot, so asking doesn't make the popup grow -->
+    <!-- the button and its warning take turns. the popup is always tall enough for the warning, so asking doesn't make it grow -->
     <div class="swap">
     <div id="forget-btn"><button type="button" class="btn" id="forget">forget my reading</button></div>
     <div id="forget-ask" class="off">
@@ -54,7 +62,7 @@
       <p class="btns"><button type="button" class="btn danger" id="forget-yes">yes, forget it</button> <button type="button" class="btn" id="forget-no">cancel</button></p>
     </div>
     </div>
-    <div class="grow"></div>
+    </div>
     <footer><a href="#" class="back" data-gloss="back to the tally" aria-label="back">←</a></footer>
   </div>
 

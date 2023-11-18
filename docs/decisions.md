@@ -327,3 +327,18 @@ the "← preferences" and "← about" links at the top of each panel were doing 
 
 **2026-12-11. "back to the tally" wrapped its last word out of the box.**
 the popup's hover notes are measured in whole pixels (offsetWidth rounds down), then fixed at that size so the text can type itself in. a short note like "back to the tally" is a fraction of a pixel wider than that once the letter-spacing is added up, so "tally" dropped to a second line and hung out of the bottom of the box. the measured size now has one pixel of slack, which fixes it for every popup note, not just this one.
+
+**2026-12-11. no rule above the footer.**
+the line above the footer (the auto-scan checkbox, preferences and about, and the back arrow in the panels) is gone. the footer sits at the bottom edge without it, so the line was only repeating what the position already says. the line between the scan button and the tally stays.
+
+**2026-12-11. hover notes go back to below the label (the margin idea is out).**
+the notes had moved into the margin beside the paragraph. it kept them off the article, but it put them far from the label they belong to, so they're back where they were: just below the label, or above it if there's no room below. the see-through label on hover and the labels sliding off other names stay, since those are how you read what a note or a label is covering. the code for the margin, the short dotted stub and the paragraph lookup is gone.
+
+**2026-12-11. "Madrid" boxed as a man called eduardo, for real this time.**
+the 2026-12-11 fix cleaned names the ai gave back, but the rules reader was making the same mistake. in "Eduardo Camavinga's Madrid side pressed high", the pass that looks for runs of capitalised words (the one that finds names the language library misses) took "Camavinga's" as an ordinary capitalised word and carried on into "Madrid", making a three-word name, "Eduardo Camavinga Madrid", with first name eduardo and surname Madrid. every "Madrid" in the article was then a man called Eduardo, guessed from the first name, and the hover note said so. a possessive now ends a name: the run of capitals stops after any word ending in 's. so "Eduardo Camavinga's" is the name and "Madrid" is left alone, and "Real Madrid's Eduardo Camavinga" now finds eduardo camavinga as its own name rather than throwing the whole run away because of "Real". a new check in tests/merge-check.cjs runs the real rules reader on that sentence. the ten sample articles read exactly as before.
+
+**2026-12-11. preferences spread evenly down the popup.**
+the four groups (appearance, accuracy, privacy, reset) and the footer arrow are spread evenly between the top and bottom of the popup, with a gap never smaller than 14px. the empty space that used to sit under "forget my reading" (held back for the warning that replaces the button) is gone: the popup is now always tall enough for preferences with the warning open, measured with the warning showing, and in the usual state that extra room is shared out between the groups. the button and the warning now take turns (one is hidden outright) instead of being stacked in the same spot. measured: main view and preferences 515px, about 577px (larger text, shown at 1.2x zoom: 484px for all three, about 580px on screen).
+
+**2026-12-11. the corner box says "expand" and "minimise".**
+the hover notes on the corner box's + and – buttons said "open it up" and "make it smaller". they now say "expand" and "minimise".

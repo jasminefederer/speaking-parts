@@ -65,6 +65,15 @@ checks.push(
   ['the ai\'s "Eduardo Camavinga (Real Madrid)" is read as "Eduardo Camavinga"', (require('../reader/ai.js'), SP.ai.cleanName('Eduardo Camavinga (Real Madrid)') === 'Eduardo Camavinga')],
 )
 
+// the rules reader, with a possessive in front of a club: "Eduardo Camavinga's Madrid side" is not
+// a person called Eduardo Madrid, so no "Madrid" gets boxed as a man called eduardo
+const t5 = "Eduardo Camavinga's Madrid side pressed high. Madrid scored late, and Madrid held on. Eduardo Camavinga said they were tired."
+const v5 = SP.verify(SP.readWithRules(t5, nlp), t5, nlp)
+checks.push(
+  ['rules: "Eduardo Camavinga\'s Madrid side" doesn\'t make a person called Madrid', !v5.people.find((p) => p.last === 'Madrid' || p.name.includes('Madrid'))],
+  ['rules: "Eduardo Camavinga" is still found, once', v5.people.filter((p) => p.last === 'Camavinga').length === 1],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

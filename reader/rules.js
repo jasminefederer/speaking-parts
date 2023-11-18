@@ -141,7 +141,11 @@ SP.readWithRules = function (text, nlp) {
     // collect a run of capitalised words separated only by spaces
     const group = []
     let j = k
-    while (j < tokens.length && group.length < 4 && (CAP.test(tokens[j].raw) || (group.length && PARTICLES.has(tokens[j].w))) && (j === k || /^\s+$/.test(text.slice(tokens[j - 1].end, tokens[j].start)))) group.push(tokens[j++])
+    while (j < tokens.length && group.length < 4 && (CAP.test(tokens[j].raw) || (group.length && PARTICLES.has(tokens[j].w))) && (j === k || /^\s+$/.test(text.slice(tokens[j - 1].end, tokens[j].start)))) {
+      group.push(tokens[j++])
+      // a possessive ends a name: in "Eduardo Camavinga's Madrid side" the club isn't part of the name
+      if (/[’']s$/.test(group[group.length - 1].raw)) break
+    }
     while (group.length && PARTICLES.has(group[group.length - 1].w)) group.pop()
     let before = k > 0 ? tokens[k - 1] : null
     k = Math.max(k, j - 1) // skip past the words we just looked at
