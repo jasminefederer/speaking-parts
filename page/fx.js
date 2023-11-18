@@ -41,6 +41,8 @@ var FX_GROUPS = [
 var FX_STYLES = FX_GROUPS.flat()
 var fxStyles = ['mix'] // the ones switched on. none: the plain line
 // how fast the line travels: 1 is the normal pace, 0.5 half as fast, and so on. draw.js asks for it.
+// the line itself can be made invisible (with its little readout). everything else still plays.
+var fxLineHidden = false
 var FX_SPEEDS = [1, 0.5, 0.25]
 var fxSpeed = 1
 SP.fxSpeed = () => fxSpeed
@@ -48,12 +50,14 @@ SP.fxSpeed = () => fxSpeed
 var FX_WHEN = [['with', 'with line'], ['lag', 'lagging'], ['after', 'at the end']]
 var fxWhen = 'lag'
 SP.fxHighlight = () => fxWhen
-chrome.storage.local.get(['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 'scanBoxes', 'scanBoxesOn']).then(({ scanStyle, scanStyles, scanSpeed, scanWhen, scanBoxes, scanBoxesOn }) => {
+chrome.storage.local.get(['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 'scanBoxes', 'scanBoxesOn', 'scanLineHidden', 'scanLabels']).then(({ scanStyle, scanStyles, scanSpeed, scanWhen, scanBoxes, scanBoxesOn, scanLineHidden, scanLabels }) => {
   // (older saved choices were a single word: scanStyle, scanBoxes)
   if (Array.isArray(scanStyles)) fxStyles = scanStyles.filter((x) => FX_STYLES.includes(x))
   else if (scanStyle) fxStyles = FX_STYLES.includes(scanStyle) && scanStyle !== 'line' ? [scanStyle] : scanStyle === 'both' ? ['trail', 'crawler'] : []
   if (FX_SPEEDS.includes(scanSpeed)) fxSpeed = scanSpeed
   if (FX_WHEN.some(([w]) => w === scanWhen)) fxWhen = scanWhen
+  fxLineHidden = scanLineHidden === true
+  fxLabels = scanLabels === true
   if (Array.isArray(scanBoxesOn)) fxBoxes = scanBoxesOn.filter((x) => FX_BOXES.includes(x))
   else if (FX_BOXES.includes(scanBoxes) && scanBoxes !== 'normal') fxBoxes = [scanBoxes]
   fxPaint()
@@ -74,6 +78,7 @@ chrome.storage.local.get(['scanStyle', 'scanStyles', 'scanSpeed', 'scanWhen', 's
 // (guessed, or unknown) keep their own edge and get the ring just outside it, because
 // the line style says how sure the scan was.
 // ---------------------------------------------------------------------------
+var fxLabels = false // labels match the outlines (a separate toggle, so it works with any outline setting)
 var FX_BOXES = ['normal', 'outline', 'rainbow', 'wipe', 'pulse']
 var fxBoxes = [] // the ones switched on. none: normal. (rainbow, wipe and pulse are outline-only too)
 var FX_BOXES_CSS = `
@@ -99,7 +104,21 @@ var FX_BOXES_CSS = `
 .layer[data-fx-boxes~="rainbow"] .under.on, .layer[data-fx-boxes~="wipe"] .under.on {
   border-image: linear-gradient(90deg, #ff3b3b, #ffb300, #e4ff3a, #2bff88, #2bd9ff, #7a5cff, #ff3bd4) 1; animation: fx-hue 3s linear infinite; }
 .layer[data-fx-boxes~="pulse"] .box.on { animation: fx-in .9s cubic-bezier(.2,.8,.2,1) both, fx-pulse 1.8s ease-in-out .9s infinite; }
+/* labels match: the little tags above each name follow the outline. with no rainbow they become
+   a dark chip with the box's own colour for its edge and letters (dotted or dashed like the box,
+   so the line style still says how sure the scan was). with rainbow or wipe they flow in rainbow. */
+.layer[data-fx-labels] .box .tag { background: var(--bg); color: var(--c); outline: 1px solid var(--c); }
+.layer[data-fx-labels] .box.dashed .tag { outline-style: dashed; }
+.layer[data-fx-labels] .box.dotted .tag { outline-style: dotted; }
+.layer[data-fx-labels][data-fx-boxes~="rainbow"] .box .tag, .layer[data-fx-labels][data-fx-boxes~="wipe"] .box .tag {
+  background: linear-gradient(90deg, #ff3b3b, #ffb300, #e4ff3a, #2bff88, #2bd9ff, #7a5cff, #ff3bd4, #ff3b3b) 0 0 / 300% 100%;
+  color: #0c0c0b; outline: none; }
+.layer[data-fx-labels][data-fx-boxes~="rainbow"] .box.on .tag, .layer[data-fx-labels][data-fx-boxes~="wipe"] .box.on .tag {
+  animation: tag-in .5s .25s ease-out both, fx-flow 2.4s linear infinite; }
+.layer[data-fx-labels][data-fx-boxes~="pulse"] .box.on .tag { animation: tag-in .5s .25s ease-out both, fx-pulse 1.8s ease-in-out .9s infinite; }
+.layer[data-fx-labels] .box .tag.why:hover { background: transparent; color: transparent; outline: 1px dotted var(--c); animation: none; }
 @media (prefers-reduced-motion: reduce) {
+  .layer[data-fx-labels] .box.on .tag { animation: none; }
   .layer[data-fx-boxes] .box.on, .layer[data-fx-boxes] .box.on::before, .layer[data-fx-boxes] .under.on { animation: none; }
 }
 `
@@ -112,6 +131,8 @@ function fxApplyBoxes(layer) {
     style.textContent = FX_BOXES_CSS
     root.appendChild(style)
   }
+  if (fxLabels) layer.dataset.fxLabels = ''
+  else delete layer.dataset.fxLabels
   const on = fxBoxes.filter((o) => o !== 'normal')
   if (!on.length) delete layer.dataset.fxBoxes
   else layer.dataset.fxBoxes = on.join(' ')
@@ -185,6 +206,7 @@ function fxWords(root) {
 // or nothing at all for the plain line (and for people who've asked for less motion)
 SP.fx = function (layer, article, line) {
   fxApplyBoxes(layer) // before anything can stop early: the box outlines are separate from the sweep
+  line.style.visibility = fxLineHidden ? 'hidden' : '' // likewise the line being invisible
   if (!fxStyles.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
 
   // what each style is made of: a band behind the line, a different line, and painters
@@ -631,6 +653,8 @@ var fxHost = null
 function fxPaint() {
   if (!fxHost) return
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-s]')) b.classList.toggle('on', b.dataset.s === 'line' ? !fxStyles.length : fxStyles.includes(b.dataset.s))
+  for (const b of fxHost.shadowRoot.querySelectorAll('[data-lb]')) b.classList.toggle('on', fxLabels)
+  for (const b of fxHost.shadowRoot.querySelectorAll('[data-l]')) b.classList.toggle('on', fxLineHidden)
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-o]')) b.classList.toggle('on', b.dataset.o === 'normal' ? !fxBoxes.length : fxBoxes.includes(b.dataset.o))
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-w]')) b.classList.toggle('on', b.dataset.w === fxWhen)
   for (const b of fxHost.shadowRoot.querySelectorAll('[data-v]')) b.classList.toggle('on', Number(b.dataset.v) === fxSpeed)
@@ -658,9 +682,10 @@ SP.fxPanel = function () {
   <div class="p">
     <div class="row"><i>scan style (temporary): switch any on or off</i><button class="x" title="hide">×</button></div>
     ${FX_GROUPS.map((g) => `<div class="row">${g.map((s) => `<button data-s="${s}">${s.replace('-', ' ')}</button>`).join('')}</div>`).join('')}
+    <div class="row"><i>the line</i><button data-l="hide">invisible</button></div>
     <div class="row"><i>line speed</i>${FX_SPEEDS.map((v) => `<button data-v="${v}">${v === 1 ? '1×' : v === 0.5 ? '½×' : '¼×'}</button>`).join('')}</div>
     <div class="row"><i>highlights</i>${FX_WHEN.map(([w, label]) => `<button data-w="${w}">${label}</button>`).join('')}</div>
-    <div class="row"><i>box outlines</i>${FX_BOXES.map((o) => `<button data-o="${o}">${o}</button>`).join('')}</div>
+    <div class="row"><i>box outlines</i>${FX_BOXES.map((o) => `<button data-o="${o}">${o}</button>`).join('')}<button data-lb="1">labels match</button></div>
     <div class="row"><button data-r="sweep">replay sweep</button><button data-r="reading">replay with reading</button></div>
   </div>`
   root.addEventListener('click', (e) => {
@@ -672,6 +697,18 @@ SP.fxPanel = function () {
       const s = b.dataset.s
       fxStyles = s === 'line' ? [] : fxStyles.includes(s) ? fxStyles.filter((x) => x !== s) : [...fxStyles, s]
       chrome.storage.local.set({ scanStyles: fxStyles })
+      fxPaint()
+      SP.replay(false)
+    }
+    if (b.dataset.lb) {
+      fxLabels = !fxLabels
+      chrome.storage.local.set({ scanLabels: fxLabels })
+      fxPaint()
+      SP.replay(false)
+    }
+    if (b.dataset.l) {
+      fxLineHidden = !fxLineHidden
+      chrome.storage.local.set({ scanLineHidden: fxLineHidden })
       fxPaint()
       SP.replay(false)
     }
