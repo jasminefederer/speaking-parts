@@ -52,7 +52,7 @@ async function main() {
   }
   $('settings-link').onclick = open('settings')
   $('about-link').onclick = open('about')
-  // "← preferences" / "← about" at the top of each panel goes back to the tally. so does Escape.
+  // the ← arrow in the footer of each panel goes back to the tally. so does Escape.
   for (const a of document.querySelectorAll('.back')) a.onclick = (e) => { e.preventDefault(); close() }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (!$('settings').hidden || !$('about').hidden)) { e.preventDefault(); close() } })
 
@@ -319,7 +319,9 @@ function showGloss(target) {
   g.textContent = text // all of it first, to measure it
   document.body.appendChild(g)
   const t = placeIn(target, document.body), tw = target.offsetWidth, th = target.offsetHeight
-  const gw = g.offsetWidth, gh = g.offsetHeight, bw = document.body.offsetWidth, bh = Math.max(document.body.offsetHeight, document.body.scrollHeight)
+  // offsetWidth / offsetHeight are whole pixels and round down, but the text can be a fraction wider (letter-spacing adds up),
+  // so a short note like "back to the tally" would wrap its last word. one pixel of slack stops that.
+  const gw = g.offsetWidth + 1, gh = g.offsetHeight + 1, bw = document.body.offsetWidth, bh = Math.max(document.body.offsetHeight, document.body.scrollHeight)
   // below the thing if there's room in the popup, above if not
   const below = t.y + th + 10 + gh < bh
   const left = Math.max(6, Math.min(bw - gw - 6, t.x))
