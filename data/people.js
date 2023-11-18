@@ -17,6 +17,10 @@ globalThis.SP_PEOPLE = {
   // the author of a bbc football match report (2026-12-10). the name lists don't know
   // "umir", and he isn't on wikidata.
   'umir irfan': { gender: 'man', source: 'checked by hand' },
+  // a footballer in the same match report (2026-12-11). the article never gendered him, and the
+  // lookup is matched on the exact name, so both spellings are here (the article says "Guler").
+  'arda guler': { gender: 'man', source: 'checked by hand' },
+  'arda güler': { gender: 'man', source: 'checked by hand' },
 }
 
 if (typeof module !== 'undefined') module.exports = globalThis.SP_PEOPLE

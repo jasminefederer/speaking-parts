@@ -50,6 +50,8 @@ var CSS = `
 /* every name label can be hovered for a note on what decided it.
    only the little label, never the box, so you can still click the page underneath. */
 .tag.why { pointer-events: auto; cursor: help; }
+/* pointing at a label turns it into a faint outline, so you can read what it was covering */
+.box .tag.why:hover { background: transparent; color: transparent; outline: 1px dotted var(--c); }
 @keyframes tag-in { from { opacity: 0; transform: translateY(4px) scaleX(.4); transform-origin: left; } to { opacity: 1; transform: none; } }
 
 .under { position: absolute; pointer-events: none; height: 0; border-bottom: 1.5px solid var(--c); opacity: 0; transition: opacity .6s; }
@@ -103,6 +105,10 @@ var CSS = `
   border: 1px solid var(--edge2); box-shadow: 0 6px 18px var(--shade); padding: 6px 8px; }
 .gloss::before { content: ""; position: absolute; left: var(--x, 8px); top: -11px; height: 10px; border-left: 1px dotted var(--c); }
 .gloss.up::before { top: auto; bottom: -11px; }
+/* a note in the margin sits beside the text, level with its label, with a short dotted stub pointing back at it */
+.gloss.side::before, .gloss.side-left::before { top: var(--y, 8px); height: 0; width: 10px; border-left: 0; border-top: 1px dotted var(--c); }
+.gloss.side::before { left: -11px; }
+.gloss.side-left::before { left: auto; right: -11px; }
 
 /* larger text (preferences): the box, the hover notes and the name labels all grow. the box eases to its new size. */
 .layer.large .chip { font-size: 12px; padding: 8px 11px; max-width: 336px; }
@@ -297,12 +303,14 @@ function whyNote(p, isAuthor) {
 // ---------------------------------------------------------------------------
 var glossEl = null, glossTimer = null
 
-function gloss(target, text, color) {
-  target.addEventListener('pointerenter', () => showGloss(target, text, color))
+// opts.block: the paragraph a name label belongs to. its edges say where the text ends, so the
+// note can sit in the empty margin instead of on top of the article (see showGloss).
+function gloss(target, text, color, opts) {
+  target.addEventListener('pointerenter', () => showGloss(target, text, color, opts))
   target.addEventListener('pointerleave', hideGloss)
 }
 
-function showGloss(target, text, color) {
+function showGloss(target, text, color, opts = {}) {
   hideGloss()
   const container = target.getRootNode().querySelector('.layer')
   if (!container) return
@@ -312,14 +320,28 @@ function showGloss(target, text, color) {
   g.textContent = text // full text first, to measure it
   g.style.left = '0px'; g.style.top = '0px' // measure from the corner, so the text wraps the way it will when it's placed
   container.appendChild(g)
-  const t = target.getBoundingClientRect(), r = g.getBoundingClientRect()
-  // below the thing if there's room, above if not
-  const below = t.bottom + 10 + r.height < innerHeight
-  const left = Math.max(6, Math.min(innerWidth - r.width - 6, t.left))
-  g.classList.toggle('up', !below)
-  g.style.left = left + 'px'
-  g.style.top = (below ? t.bottom + 10 : t.top - 10 - r.height) + 'px'
-  g.style.setProperty('--x', Math.max(4, Math.min(r.width - 8, t.left + 6 - left)) + 'px')
+  const t = target.getBoundingClientRect()
+  let r = g.getBoundingClientRect()
+  const margin = opts.block ? marginSpot(g, t, opts.block) : null
+  if (margin) {
+    // beside the text, level with the label: right of the paragraph if there's room, else left of it
+    r = margin.rect
+    g.classList.add(margin.side)
+    g.style.left = margin.left + 'px'
+    g.style.top = margin.top + 'px'
+    g.style.setProperty('--y', Math.max(6, Math.min(r.height - 6, t.top + t.height / 2 - margin.top)) + 'px')
+  } else {
+    // no margin to use (a narrow window, or text running edge to edge). a name's label sits just
+    // above the name, so its note goes above the label too, over the line the label already hides
+    // and not over the name. anything else (the corner box) goes below, as before.
+    const room = (up) => (up ? t.top - 10 - r.height >= 0 : t.bottom + 10 + r.height < innerHeight)
+    const up = opts.block ? room(true) || !room(false) : !room(false)
+    const left = Math.max(6, Math.min(innerWidth - r.width - 6, t.left))
+    g.classList.toggle('up', up)
+    g.style.left = left + 'px'
+    g.style.top = (up ? t.top - 10 - r.height : t.bottom + 10) + 'px'
+    g.style.setProperty('--x', Math.max(4, Math.min(r.width - 8, t.left + 6 - left)) + 'px')
+  }
   glossEl = g
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   // fix its size, then type the text in (about 4 letters a frame)
@@ -332,6 +354,24 @@ function showGloss(target, text, color) {
     g.textContent = text.slice(0, i)
     if (i >= text.length) clearInterval(glossTimer)
   }, 16)
+}
+
+// where a name's note can go in the margin next to its paragraph, or null if neither side has
+// room for at least 170px. the note is narrowed to fit (never wider than it already was).
+// t is the label's rect, g the note, already in the layer and measured from the corner.
+function marginSpot(g, t, block) {
+  const b = block.getBoundingClientRect()
+  const gap = 14, edge = 8, least = 170
+  const wide = parseFloat(getComputedStyle(g).maxWidth) || 300
+  const roomRight = innerWidth - b.right - gap - edge
+  const roomLeft = b.left - gap - edge
+  const side = roomRight >= least ? 'side' : roomLeft >= least ? 'side-left' : null
+  if (!side) return null
+  g.style.maxWidth = Math.min(wide, side === 'side' ? roomRight : roomLeft) + 'px'
+  const rect = g.getBoundingClientRect() // measured again: narrower means taller
+  const left = side === 'side' ? b.right + gap : b.left - gap - rect.width
+  const top = Math.max(6, Math.min(innerHeight - rect.height - 6, t.top - 4))
+  return { side, left, top, rect }
 }
 
 function hideGloss() {
@@ -361,7 +401,12 @@ function build(article, marks, on) {
         const tag = document.createElement('span')
         tag.className = 'tag'
         tag.textContent = m.tag
-        if (m.note) { tag.classList.add('why'); gloss(tag, m.note, m.c) }
+        if (m.note) {
+          tag.classList.add('why')
+          const from = range.startContainer
+          const block = (from.nodeType === 1 ? from : from.parentElement)?.closest('p, li, blockquote, h1, h2, h3, h4, h5, h6, figcaption, td') || article.root
+          gloss(tag, m.note, m.c, { block })
+        }
         el.appendChild(tag)
       }
       first = false
@@ -373,17 +418,39 @@ function build(article, marks, on) {
   return els
 }
 
-// labels that land on top of each other slide along to the right
+// a label sits on the line above its name, so it can land on other labels, or on other names.
+// each label first slides right to clear any name box (but never past the end of its own name,
+// or it would stop looking like it belongs to it; if it can't clear them it stays put, and
+// pointing at it makes it see-through). then it slides right to clear the labels already placed.
+// this works in page coordinates from the boxes' own numbers, not getBoundingClientRect, because
+// a box that's still animating in is drawn scaled and would measure wrong.
 function nudgeTags() {
+  const boxes = [...layer.querySelectorAll('.box')].map((el) => ({ el, left: parseFloat(el.style.left), top: parseFloat(el.style.top), w: parseFloat(el.style.width), h: parseFloat(el.style.height) }))
+  const spot = (tag, owner) => {
+    const left = owner.left + (parseFloat(tag.style.left) || -1.5), w = tag.offsetWidth, h = tag.offsetHeight
+    const bottom = owner.top - 1.5 // the label's margin leaves it just above the box
+    return { left, right: left + w, top: bottom - h, bottom }
+  }
   const placed = []
   for (const tag of layer.querySelectorAll('.tag')) {
+    const owner = boxes.find((b) => b.el === tag.parentElement)
+    if (!owner) continue
+    const home = parseFloat(tag.style.left) || -1.5
     for (let tries = 0; tries < 12; tries++) {
-      const r = tag.getBoundingClientRect()
+      const r = spot(tag, owner)
+      const hit = boxes.find((b) => b !== owner && r.left < b.left + b.w && r.right > b.left && r.top < b.top + b.h && r.bottom > b.top)
+      if (!hit) break
+      const next = (parseFloat(tag.style.left) || -1.5) + (hit.left + hit.w - r.left) + 3
+      if (next > owner.w - 6) { tag.style.left = home + 'px'; break } // can't clear it without leaving its own name
+      tag.style.left = next + 'px'
+    }
+    for (let tries = 0; tries < 12; tries++) {
+      const r = spot(tag, owner)
       const hit = placed.find((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)
       if (!hit) break
       tag.style.left = (parseFloat(tag.style.left) || -1.5) + (hit.right - r.left) + 3 + 'px'
     }
-    placed.push(tag.getBoundingClientRect())
+    placed.push(spot(tag, owner))
   }
 }
 

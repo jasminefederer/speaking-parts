@@ -25,7 +25,8 @@ also:
 - first mention gets the box with a label (`woman · silent`). later mentions get a thinner box, no label.
 - the words that justified a gender get a box too. that's the evidence.
 - speech gets an underline. quoted words get a fainter one, so you can see who got the words.
-- labels that would overlap slide along to the right.
+- labels that would overlap slide along to the right, and so do labels that would sit on top of another name's box (never further than the end of their own name). pointing at a label turns it into a faint outline, so you can read what it was covering.
+- a name's hover note sits in the margin beside its paragraph, level with the label, when there's room (at least 170px, on the right, or else the left). when there isn't, it sits above the label, over the line the label already covers, rather than over the name or the lines below.
 
 ## the popup
 
