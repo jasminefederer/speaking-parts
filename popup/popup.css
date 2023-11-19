@@ -117,8 +117,12 @@ body { transition: width .3s ease; }
 .tally .w, .tally .m { text-align: right; font-size: 10px; letter-spacing: .04em; }
 .tally .w { color: var(--woman); }
 .tally .m { color: var(--man); }
-.tally .seg { align-self: center; justify-self: start; }
-.tally .seg button { width: 26px; height: 20px; font-size: 10px; }
+/* the % / # switch: plain yellow outlines, no glow. the one in use is inverted (yellow fill, dark text) */
+.tally .seg { align-self: center; justify-self: start; border: 1px solid var(--woman); }
+.tally .seg button { width: 26px; height: 20px; font-size: 10px; margin: 0; box-shadow: none; color: var(--woman); background: none; }
+.tally .seg button + button { border-left: 1px solid var(--woman); }
+.tally .seg button:hover { box-shadow: none; color: var(--woman); background: color-mix(in srgb, var(--woman) 18%, transparent); }
+.tally .seg button.on, .tally .seg button.on:hover { color: var(--bg); background: var(--woman); cursor: default; }
 .tally .label { color: var(--dim); }
 .tally .n { text-align: right; }
 .panel .sub.first { margin-top: 0; }
