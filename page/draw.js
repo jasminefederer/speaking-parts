@@ -173,7 +173,37 @@ SP.show = function () {
   return true
 }
 
+// auto mode reads quietly, so while it works there's a small note in the corner box's place:
+// "speaking parts · auto scan on · reading...". it only shows if reading takes more than half a second
+// (so fast pages don't flash it), and the real corner box replaces it. returns a function that
+// takes it away early. it also takes itself away after 20 seconds, in case the scan never finishes.
+var workingCancel = null
+SP.working = function (text) {
+  if (workingCancel) workingCancel()
+  let chip = null, dots = null, gone = false
+  const t0 = performance.now()
+  const cancel = () => {
+    gone = true
+    clearTimeout(show); clearTimeout(giveUp); clearInterval(dots)
+    if (chip && chip.isConnected) chip.remove()
+    if (workingCancel === cancel) workingCancel = null
+  }
+  const show = setTimeout(() => {
+    if (gone) return
+    ensureBox()
+    chip = make('div', 'chip small', '')
+    const line = () => { chip.textContent = text + '.'.repeat(1 + (Math.floor((performance.now() - t0) / 450) % 3)) }
+    line(); dots = setInterval(line, 450)
+    box.replaceChildren(chip)
+    if (boxAt) placeBox(boxAt.left, boxAt.top)
+  }, 500)
+  const giveUp = setTimeout(cancel, 20000)
+  workingCancel = cancel
+  return cancel
+}
+
 SP.clear = function () {
+  if (workingCancel) workingCancel()
   userHid = false
   if (state && state.stop) state.stop()
   state = null

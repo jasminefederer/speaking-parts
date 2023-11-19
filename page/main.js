@@ -36,6 +36,8 @@ SP.run = async function (opts = {}) {
   const authors = SP.readAuthors(article.text, regions, article.authorHints, nlp)
 
   // 2
+  // auto mode: no animation, but a small note in the corner if reading takes a moment
+  const stopWorking = mode === 'quiet' && SP.working ? SP.working('speaking parts · auto scan on · reading') : () => {}
   const aiStatus = choice === 'rules' ? 'off' : await SP.ai.status()
   const useAi = aiStatus === 'available'
   if (mode === 'show') SP.startReading(article, 'scanning')
@@ -111,7 +113,7 @@ SP.run = async function (opts = {}) {
 
   // 5
   if (mode === 'show') SP.reveal(article, verified, score)
-  else SP.chip(article, verified, score, true)
+  else { stopWorking(); SP.chip(article, verified, score, true) }
 
   // 6
   await SP.remember(article, verified, score)
