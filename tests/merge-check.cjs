@@ -96,6 +96,14 @@ checks.push(
   ['ai: "Eduardo Camavinga" is still there', v7.people.some((p) => p.name === 'Eduardo Camavinga')],
 )
 
+// newspapers and charities "say" and "note" things too: capitalised everyday words aren't a person
+const t8 = 'But a report by Middle East Eye noted there was no record of it. Human Rights Watch said the camps were full. Zorbek Tallis said it was over. Robin Vale said the tour was off.'
+const v8 = SP.verify(SP.readWithRules(t8, nlp), t8, nlp)
+checks.push(
+  ['rules: "Middle East Eye" and "Human Rights Watch" are not people', !v8.people.find((p) => /Eye|Watch/.test(p.name))],
+  ['rules: an unknown first name ("Zorbek Tallis") and a unisex one ("Robin Vale") still are', ['Zorbek Tallis', 'Robin Vale'].every((n) => v8.people.some((p) => p.name === n))],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

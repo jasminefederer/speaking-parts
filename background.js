@@ -89,6 +89,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 // for the full reader if the page looks like an article.
 chrome.permissions.onAdded.addListener(syncAuto)
 chrome.permissions.onRemoved.addListener(syncAuto)
+// chrome forgets the registered script when the extension is reloaded or updated,
+// but keeps the permission, so the checkbox stays ticked with nothing behind it.
+// check again whenever the extension starts.
+chrome.runtime.onInstalled.addListener(syncAuto)
+chrome.runtime.onStartup.addListener(syncAuto)
 
 async function syncAuto() {
   const on = await chrome.permissions.contains({ origins: ALL_SITES })

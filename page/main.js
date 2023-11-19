@@ -27,6 +27,10 @@ SP.run = async function (opts = {}) {
     if (mode === 'show') SP.note("this doesn't look like an article.")
     return { ok: false }
   }
+  // 1a. behind a paywall, only the opening is readable (find.js). auto scan leaves it
+  // alone. scan this page still reads it, but says so, and keeps it out of the total.
+  article.paywalled = SP.paywalled(document, article.text)
+  if (article.paywalled && mode === 'quiet') return { ok: false, paywalled: true }
 
   // 1b. the author isn't a source. set their byline and blurb aside so the
   // readers never see them, and read them separately.
@@ -115,8 +119,8 @@ SP.run = async function (opts = {}) {
   if (mode === 'show') SP.reveal(article, verified, score)
   else { stopWorking(); SP.chip(article, verified, score, true) }
 
-  // 6
-  await SP.remember(article, verified, score)
+  // 6. not a paywalled opening: that isn't the whole article
+  if (!article.paywalled) await SP.remember(article, verified, score)
   return { ok: true, rung: score.rung, label: score.label, scored: score.scored, pass: score.pass, reader: verified.reader, ai: aiStatus }
 }
 

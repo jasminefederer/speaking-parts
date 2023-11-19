@@ -750,6 +750,13 @@ function countedText(c) {
   return `${c.woman} wom${c.woman === 1 ? 'a' : 'e'}n, ${c.man} m${c.man === 1 ? 'a' : 'e'}n${c.unknown ? `, ${c.unknown} not gendered` : ''}`
 }
 
+// behind a paywall only the opening could be read (find.js), so the count is for that part
+function paywallLine(text) {
+  const el = make('i', 'hint', text)
+  gloss(el, "This page is behind a paywall, so only its opening could be read. The count is for that part, and it isn't added to your total.", 'var(--unknown)')
+  return el
+}
+
 function renderBox() {
   if (!boxArgs) return
   ensureBox()
@@ -790,7 +797,9 @@ function renderBox() {
     const ctl = make('span', 'ctl')
     ctl.append(btn('expand', '+', 'expand'), ' ', btn('close', '×', 'hide it and the boxes. the extension popup can bring them back'))
     chip.append(make('b', '', SP.verdictWord(score)),
-      count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
+      count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'))
+    if (article.paywalled) chip.append(paywallLine('opening only'))
+    chip.append(ctl)
   } else {
     // the full box, top to bottom: verdict, rung (if it didn't pass), who was named, who was quoted, their share of the words, the gap line if there is one, the author
     chip = make('div', 'chip full')
@@ -801,6 +810,7 @@ function renderBox() {
     // is a low bar (2 women and 7 men passes), so these say how balanced it really was.
     chip.append(ctl, make('b', '', SP.verdict(score)))
     if (!score.pass) chip.append(make('span', '', score.label))
+    if (article.paywalled) chip.append(paywallLine('only the opening: the rest is behind a paywall'))
     // everyone named (all the boxes on the page), then who of them was quoted
     const named = make('span', 'hint gap-above', 'named: ' + countedText(score.counts.people))
     const sure = sureNote(score.counts.how)

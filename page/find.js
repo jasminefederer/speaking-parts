@@ -248,6 +248,47 @@ SP.findArticle = function (doc) {
   }
 }
 
+// paywalls. a page behind one usually shows only the opening paragraphs, and reading
+// those as if they were the whole article would put a wrong count in the total.
+// a page counts as paywalled when both are true:
+//   1. it says so. news sites tell google which articles aren't free to read, in the
+//      hidden page info (schema.org's isAccessibleForFree: false). but that's about the
+//      article, not you: a subscriber sees the same line with the whole article in front of them.
+//   2. so the text has to look cut off too: much shorter than the word count the page
+//      gives for the article, or, if it gives none, under 400 words.
+SP.PAYWALL_SHORT = 400 // words
+
+// what the hidden page info says. jsonTexts: the text of each <script type="application/ld+json">
+SP.paywallInfo = function (jsonTexts) {
+  let flagged = false, wordCount = 0
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.forEach(walk)
+    if (!x || typeof x !== 'object') return
+    if (x.isAccessibleForFree === false || /^false$/i.test(String(x.isAccessibleForFree))) flagged = true
+    const wc = parseInt(x.wordCount, 10)
+    if (wc > wordCount) wordCount = wc
+    for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v)
+  }
+  for (const t of jsonTexts) { try { walk(JSON.parse(t)) } catch (e) { /* broken json on the page: ignore it */ } }
+  return { flagged, wordCount }
+}
+
+// true when only the opening is readable. info: from SP.paywallInfo. text: the article text found
+SP.cutOff = function (info, text) {
+  if (!info.flagged) return false
+  const words = (text.match(/\S+/g) || []).length
+  if (info.wordCount) return words < info.wordCount * 0.6
+  return words < SP.PAYWALL_SHORT
+}
+
+SP.paywalled = function (doc, text) {
+  const json = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent)
+  const info = SP.paywallInfo(json)
+  // a few sites say it in a meta tag instead
+  if (doc.querySelector('meta[itemprop="isAccessibleForFree"][content="false" i], meta[property="article:content_tier"][content="locked" i]')) info.flagged = true
+  return SP.cutOff(info, text)
+}
+
 // turn a stretch of the text back into a range on the page
 SP.rangeFor = function (article, start, end) {
   const find = (pos, isEnd) => {

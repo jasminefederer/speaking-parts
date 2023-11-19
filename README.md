@@ -75,6 +75,7 @@ genders are predicted: from the article's own words where it says, from a first 
 - image captions are read too, because they say who's in the picture and often give a full name the article shortens. people in a caption count as named, never as quoted, and photo credits are left out.
 - quotes with unusual wording get missed.
 - the article is found by looking for the biggest block of paragraph text, skipping menus, sidebars and blocks that are mostly links. an unusual page layout can still fool it.
+- behind a paywall only the opening can be read. a page counts as paywalled when it says so in its hidden page info (most news sites tell google which articles aren't free) and the text looks cut off: much shorter than the word count the page gives, or under 400 words if it gives none. auto scan leaves those pages alone. scan this page still reads them, but the corner box says "opening only" and they aren't added to your total. a site that doesn't say it's paywalled gets read as if the opening were the whole article.
 - authors are found from the byline, the page's author tags or an "about the author" line. some layouts get missed, and an author's gender is often a name guess too.
 - the ai reader, when your chrome has one, can be wrong as well. anything it claims has to be found on the page or it's thrown out.
 
@@ -85,6 +86,7 @@ node tests/run.cjs        # the reader, on some test articles
 node tests/they-check.cjs # how "they", gender-neutral names and public figures are handled
 node tests/merge-check.cjs    # how the ai and the rules are combined
 node tests/wikidata-check.cjs # the wikidata lookup, with wikidata faked
+node tests/paywall-check.cjs  # when a page counts as paywalled
 node tests/reinject-check.cjs # the scripts can be loaded into a page twice
 open tests/demo.html      # a fake news page, press scan
 open tests/sidebar.html   # checks names in a "more stories" rail aren't read

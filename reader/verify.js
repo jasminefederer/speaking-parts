@@ -178,10 +178,30 @@ function looksLikePerson(p, evidence, nlp) {
     ? SP.words.alsoPlaces.includes(name.toLowerCase()) || !!(terms && terms.has(PLACE))
     : !startsWithName && !!(terms && terms.last().has(PLACE))
   // found by the rules: "Aston Villa said" reads like a person, so a name where every word is a place is out too
-  if (!p.fromAi) return !(placeLike && (words.length === 1 || terms.filter((t) => t.has(PLACE)).length === terms.length))
+  if (!p.fromAi && placeLike && (words.length === 1 || terms.filter((t) => t.has(PLACE)).length === terms.length)) return false
+  // and a name made of everyday english words, with no first name in front: "Middle East Eye noted",
+  // "Human Rights Watch said". the rules take any capitalised words before "said" or "noted" for a
+  // person, so newspapers, charities and the like got in. a real person with an unknown first name
+  // ("Zorbek Tallis") has no dictionary words in their name, and anyone the article calls he or she
+  // was already let through above.
+  // a first name any list knows (unisex ones too: "Robin Vale") or someone on the known people list is fine
+  const firstName = (w) => !!(SP.nameSource(w) || SP.words.neutralNames.includes(w.toLowerCase()) || (SP.words.crossNames || []).includes(w.toLowerCase()) || (nlp && nlp(w).has('#FirstName')))
+  if (words.length > 1 && !firstName(words[0]) && !SP.knownPerson(p) && words.some((w) => isEverydayWord(w, nlp))) return false
+  if (!p.fromAi) return true
   if (words.length < 2) return false
   if (words.some((w) => SP.words.notNames.includes(w.toLowerCase()))) return false
   return !placeLike
+}
+
+// an ordinary english word ("eye", "east", "watch"), going by the language library's own dictionary.
+// words it only guesses at (most surnames: "tallis", "haddad") aren't in it, and nor are names.
+function isEverydayWord(w, nlp) {
+  const lex = nlp && nlp.world && nlp.world().model.one.lexicon
+  if (!lex) return false
+  const tag = lex[w.toLowerCase().replace(/[’']s$/, '')]
+  if (!tag) return false
+  const tags = [].concat(tag)
+  return !tags.some((t) => /Name|Person|Place|Country|City|Region|Honorific/.test(t))
 }
 
 // a surname on its own ("Kane"), looked up on wikidata, comes back as the best-known people
