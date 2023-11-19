@@ -23,6 +23,27 @@ async function main() {
     window.close() // get out of the way so you can watch the scan
   }
 
+  // a result on this page that was hidden with the × in its corner box: show it again without reading the article again
+  if (/^https?:/.test(url)) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => !!(globalThis.SP && SP.canShow && SP.canShow()) })
+      if (result) {
+        const p = document.createElement('p')
+        p.className = 'dim'
+        const again = document.createElement('a')
+        again.href = '#'
+        again.textContent = 'show it again'
+        again.onclick = async (e) => {
+          e.preventDefault()
+          await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => { globalThis.SP.show() } })
+          window.close()
+        }
+        p.append("you hid this page's result. ", again)
+        $('here').replaceChildren(p)
+      }
+    } catch (e) { /* a page chrome won't let us look at: nothing to bring back */ }
+  }
+
   // running tally
   renderTotal(ledger)
 

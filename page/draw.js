@@ -153,7 +153,28 @@ function ensureLayer() {
   paintTheme()
 }
 
+// × in the corner box hides the box and the highlights but keeps the result in memory, so the popup
+// can bring them back (SP.show) without reading the article again. anything that clears the page
+// (a new scan) forgets it.
+var userHid = false
+SP.hide = function () {
+  if (!host && !boxHost) return
+  hideGloss()
+  if (host) host.style.display = 'none'
+  if (boxHost) boxHost.style.display = 'none'
+  userHid = true
+}
+SP.canShow = () => userHid && !!state && !!state.verified && !!host && host.isConnected
+SP.show = function () {
+  if (!SP.canShow()) return false
+  host.style.display = ''
+  if (boxHost) boxHost.style.display = ''
+  userHid = false
+  return true
+}
+
 SP.clear = function () {
+  userHid = false
   if (state && state.stop) state.stop()
   state = null
   hideGloss()
@@ -667,7 +688,7 @@ function act(name) {
   const { article, verified, score, quiet } = boxArgs
   if (name === 'expand') { boxView = 'full'; renderBox() }
   if (name === 'shrink') { boxView = 'small'; renderBox() }
-  if (name === 'close') SP.clear()
+  if (name === 'close') SP.hide()
   // auto mode: the highlights aren't drawn yet, so draw them now
   if (name === 'toggle' && quiet) SP.reveal(article, verified, score, 'full')
 }
@@ -704,7 +725,7 @@ function renderBox() {
   ensureBox()
   hideGloss()
   clearTimeout(fadeTimer)
-  const { verified, score, quiet } = boxArgs
+  const { article, verified, score, quiet } = boxArgs
   const c = score.counts.speakers
   box.replaceChildren()
 
@@ -737,14 +758,14 @@ function renderBox() {
     // one line: the verdict, then a square for each kind of speaker
     chip = make('div', 'chip small')
     const ctl = make('span', 'ctl')
-    ctl.append(btn('expand', '+', 'expand'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
+    ctl.append(btn('expand', '+', 'expand'), ' ', btn('close', '×', 'hide it and the boxes. the extension popup can bring them back'))
     chip.append(make('b', '', SP.verdictWord(score)),
       count(c.woman, 'woman', 'women'), count(c.man, 'man', 'men'), count(c.unknown, 'unknown', 'not gendered'), ctl)
   } else {
     // the full box, top to bottom: verdict, rung (if it didn't pass), who was named, who was quoted, their share of the words, the gap line if there is one, the author
     chip = make('div', 'chip full')
     const ctl = make('span', 'ctl')
-    ctl.append(btn('shrink', '–', 'minimise'), ' ', btn('close', '×', 'hide it and the boxes on the page'))
+    ctl.append(btn('shrink', '–', 'minimise'), ' ', btn('close', '×', 'hide it and the boxes. the extension popup can bring them back'))
     // the verdict, then (only when it doesn't pass) the rung that says why. on a pass the
     // rung just repeats the rule. then who was quoted, and their share of the words: a pass
     // is a low bar (2 women and 7 men passes), so these say how balanced it really was.
