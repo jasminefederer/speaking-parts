@@ -68,12 +68,13 @@ var CSS = `
 .chip { position: relative; max-width: 280px; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none;
   font: 10px/1.5 var(--mono); letter-spacing: .02em; color: var(--fg); background: var(--bg);
   border: 1px solid var(--edge); padding: 7px 9px; opacity: .94;
-  transition: opacity .4s, font-size .3s ease, padding .3s ease, max-width .3s ease; }
+  transition: opacity .4s, font-size .3s ease, padding .3s ease, max-width .3s ease, width .3s ease, height .3s ease; }
 .chip:active { cursor: grabbing; }
 /* the full box: its text can be selected. you drag it by the verdict line instead. */
-.chip.full { user-select: text; -webkit-user-select: text; cursor: default; min-width: 270px; }
-.layer.large .chip.full { min-width: 324px; }
-.chip.full b { cursor: grab; }
+.chip.full { user-select: text; -webkit-user-select: text; cursor: default; }
+/* long sentences wrap inside the box. they don't set its width, or the shorter lines would leave an empty column under the buttons */
+.chip.full .wrap { width: 0; min-width: 100%; }
+.chip.full b { cursor: grab; white-space: nowrap; }
 /* selected text: hot pink, white letters (same as the popup) */
 .layer ::selection { background: #ff2e93; color: #fff; }
 .chip.faint { opacity: .5; }
@@ -95,6 +96,8 @@ var CSS = `
 /* small view: one line. FAILS ■ 0 ■ 6 */
 .chip.small { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 5px 8px; }
 .chip.small b { display: inline; }
+.chip.small .ctl { margin-left: 0; }
+.chip.small .ctl a:first-child { margin-left: 0; }
 .chip .count { display: inline-flex; align-items: center; gap: 4px; }
 .chip .sq { display: inline-block; width: 8px; height: 8px; background: var(--c); transition: width .3s, height .3s; }
 
@@ -192,7 +195,7 @@ SP.working = function (text) {
     if (gone) return
     ensureBox()
     chip = make('div', 'chip small', '')
-    const line = () => { chip.textContent = text + '.'.repeat(1 + (Math.floor((performance.now() - t0) / 450) % 3)) }
+    const line = () => { const n = 1 + (Math.floor((performance.now() - t0) / 450) % 3); chip.textContent = text + '.'.repeat(n) + '\u00a0'.repeat(3 - n) }
     line(); dots = setInterval(line, 450)
     box.replaceChildren(chip)
     if (boxAt) placeBox(boxAt.left, boxAt.top)
@@ -757,6 +760,35 @@ function paywallLine(text) {
   return el
 }
 
+// small <-> full (and the "reading" note -> the result): the box grows or shrinks to its new
+// size instead of snapping. while it moves, the content sits in a wrapper already as wide as it
+// will end up, so the text doesn't re-wrap on the way, and it fades in.
+function morph(chip, from) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const to = { w: chip.offsetWidth, h: chip.offsetHeight }
+  if (Math.abs(to.w - from.w) < 2 && Math.abs(to.h - from.h) < 2) return
+  const cs = getComputedStyle(chip)
+  const inner = make('div')
+  inner.style.width = chip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 'px'
+  if (cs.display === 'flex') inner.style.cssText += `;display:flex;align-items:center;gap:${cs.columnGap};white-space:nowrap`
+  inner.append(...chip.childNodes)
+  chip.append(inner)
+  chip.style.overflow = 'hidden'
+  chip.style.minWidth = '0'
+  chip.style.width = from.w + 'px'
+  chip.style.height = from.h + 'px'
+  chip.offsetWidth // let it settle at the old size, then move
+  chip.style.width = to.w + 'px'
+  chip.style.height = to.h + 'px'
+  inner.animate({ opacity: [0, 1] }, { duration: 300, easing: 'ease' })
+  setTimeout(() => {
+    if (inner.parentNode !== chip) return // the box was rebuilt meanwhile
+    chip.append(...inner.childNodes)
+    inner.remove()
+    chip.style.overflow = chip.style.minWidth = chip.style.width = chip.style.height = ''
+  }, 320)
+}
+
 function renderBox() {
   if (!boxArgs) return
   ensureBox()
@@ -764,6 +796,8 @@ function renderBox() {
   clearTimeout(fadeTimer)
   const { article, verified, score, quiet } = boxArgs
   const c = score.counts.speakers
+  const old = box.querySelector('.chip') // its size, so the new one can grow or shrink from it
+  const from = old && { w: old.offsetWidth, h: old.offsetHeight }
   box.replaceChildren()
 
   // a link that runs an action. no href, so nothing navigates
@@ -810,7 +844,7 @@ function renderBox() {
     // is a low bar (2 women and 7 men passes), so these say how balanced it really was.
     chip.append(ctl, make('b', '', SP.verdict(score)))
     if (!score.pass) chip.append(make('span', '', score.label))
-    if (article.paywalled) chip.append(paywallLine('only the opening: the rest is behind a paywall'))
+    if (article.paywalled) chip.append(paywallLine('opening only: behind a paywall'))
     // everyone named (all the boxes on the page), then who of them was quoted
     const named = make('span', 'hint gap-above', 'named: ' + countedText(score.counts.people))
     const sure = sureNote(score.counts.how)
@@ -819,8 +853,8 @@ function renderBox() {
     const words = wordsText(score.counts.words)
     if (words) chip.append(make('span', '', words))
     const gap = SP.gap(score.counts)
-    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those heard`))
-    chip.append(make('i', 'gap-above', authorLine(verified.authors || [], article.collective)))
+    if (gap) chip.append(make('span', 'heard wrap', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those heard`))
+    chip.append(make('i', 'gap-above wrap', authorLine(verified.authors || [], article.collective)))
     // the highlights always stay on after a scan. only in auto mode, where they
     // haven't been drawn yet, is there a link to draw them
     if (quiet) {
@@ -839,6 +873,7 @@ function renderBox() {
   })
   box.appendChild(chip)
   if (boxAt) placeBox(boxAt.left, boxAt.top)
+  if (from) morph(chip, from)
   if (boxView === 'small') fadeTimer = setTimeout(() => chip.classList.add('faint'), 5000)
 }
 

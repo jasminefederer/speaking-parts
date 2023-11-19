@@ -41,7 +41,7 @@ SP.run = async function (opts = {}) {
 
   // 2
   // auto mode: no animation, but a small note in the corner if reading takes a moment
-  const stopWorking = mode === 'quiet' && SP.working ? SP.working('reading…') : () => {}
+  const stopWorking = mode === 'quiet' && SP.working ? SP.working('reading') : () => {}
   const aiStatus = choice === 'rules' ? 'off' : await SP.ai.status()
   const useAi = aiStatus === 'available'
   if (mode === 'show') SP.startReading(article, 'scanning')
