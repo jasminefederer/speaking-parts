@@ -736,12 +736,12 @@ function sureNote(how) {
   return `Gender is ${list}.`
 }
 
-// "quoted words: women 12%, men 81%"
+// "voice: women 12%, men 81%"
 function wordsText(w) {
   const all = w.woman + w.man + w.unknown
   if (!all) return ''
   const pct = (x) => Math.round((100 * x) / all) + '%'
-  return `quoted words: women ${pct(w.woman)}, men ${pct(w.man)}`
+  return `voice: women ${pct(w.woman)}, men ${pct(w.man)}`
 }
 
 // "3 women, 6 men, 1 not gendered"
@@ -805,11 +805,11 @@ function renderBox() {
     const named = make('span', 'hint gap-above', 'named: ' + countedText(score.counts.people))
     const sure = sureNote(score.counts.how)
     if (sure) gloss(named, sure, 'var(--unknown)')
-    chip.append(named, make('span', '', 'quoted: ' + countedText(c)))
+    chip.append(named, make('span', '', 'heard: ' + countedText(c)))
     const words = wordsText(score.counts.words)
     if (words) chip.append(make('span', '', words))
     const gap = SP.gap(score.counts)
-    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those quoted`))
+    if (gap) chip.append(make('span', 'heard', `named isn't the same as heard: women are ${gap.namedPct}% of the people named, ${gap.quotedPct}% of those heard`))
     chip.append(make('i', 'gap-above', authorLine(verified.authors || [], article.collective)))
     // the highlights always stay on after a scan. only in auto mode, where they
     // haven't been drawn yet, is there a link to draw them

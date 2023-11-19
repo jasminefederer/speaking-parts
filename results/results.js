@@ -30,7 +30,7 @@ async function main() {
   head.append(f.tested ? el('b', '', `${f.passed} of ${f.tested} tested passed the speaking parts test`) : 'none tested yet')
   out.append(head)
 
-  // the same words as the popup: quoted, quoted words, got to speak, framed.
+  // the same words as the popup: named, heard, voice, got to speak, framed.
   // seen: one split bar of everyone named
   const seen = section('seen', `women: ${f.seen.woman}% of the people named`)
   const split = el('div', 'split')
@@ -52,7 +52,7 @@ async function main() {
 
   // heard: who's quoted, whose words, and of the people named, who got to speak
   const heard = section('heard', `women: ${f.quoted.woman}% of the people quoted, ${f.words.woman}% of the quoted words`)
-  heard.append(...pair('quoted', f.quoted), ...pair('quoted words', f.words), ...pair('got to speak', f.heard, 'of the people named'))
+  heard.append(...pair('heard', f.quoted), ...pair('voice', f.words), ...pair('got to speak', f.heard, 'of the people named'))
 
   // framed
   const framed = section('framed', 'introduced through someone else or by their looks')

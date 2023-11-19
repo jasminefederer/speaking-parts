@@ -28,7 +28,7 @@ so an article lands on one of five rungs:
 
 fewer than two people quoted and it isn't tested.
 
-passing is a low bar, like it was for films. an article quoting 2 women and 7 men passes, and a short one quoting 1 woman and 1 man fails. so under every result the corner box also gives the balance: "quoted: 2 women, 7 men" and "quoted words: women 14%, men 86%"
+passing is a low bar, like it was for films. an article quoting 2 women and 7 men passes, and a short one quoting 1 woman and 1 man fails. so under every result the corner box also gives the balance: "heard: 2 women, 7 men" and "voice: women 14%, men 86%"
 
 separately, when women are a clearly smaller share of the people quoted than of the people named, it says so: "named isn't the same as heard."
 
@@ -38,7 +38,7 @@ across everything you've read, the full results page reduces it to three finding
 
 press scan. a thin line sweeps down the page and boxes light up round every named person, and round the words that gave away their gender. yellow for women, violet for men, grey for people the text doesn't gender (in day mode, yellow becomes a deeper aquamarine, since yellow vanishes on white). solid if the article said so, dotted if it's a guess from the first name, dashed if nobody knows. red when someone's introduced as somebody's wife or mother, or by how they look.
 
-a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally as a small table, women and men side by side (who's named, who's quoted, their share of the quoted words, how many of those named got to speak, how many were framed), with a little % / # switch in its corner that changes every row between percentages and plain numbers (it remembers which you picked), and a link to the full results. preferences has a night / day switch (a moon and a sun), which follows your computer until you pick one, and a larger text option that grows every box with it.
+a small box in the corner gives this article's result, and opens up for the detail. hover any highlighted name to see what decided it. the toolbar popup keeps your running tally as a small table, women and men side by side (who's named, who's heard, their share of the voice, how many of those named got to speak, how many were framed), with a little % / # switch in its corner that changes every row between percentages and plain numbers (it remembers which you picked), and a link to the full results. preferences has a night / day switch (a moon and a sun), which follows your computer until you pick one, and a larger text option that grows every box with it.
 
 ## your data
 
