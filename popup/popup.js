@@ -45,6 +45,7 @@ async function main() {
   }
 
   // running tally
+  tallyView = settings.tallyView === 'number' ? 'number' : 'percent'
   renderTotal(ledger)
 
   // home and preferences are the same height, so the popup doesn't jump between them.
@@ -223,8 +224,12 @@ function say(text) {
 
 // the running tally: one line for how many articles, then a small table with women and
 // men side by side, so every number has something to be read against.
+let tallyView = 'percent' // 'percent' or 'number': every row in the table follows it (saved in settings)
+let tallyLedger = []
+
 function renderTotal(ledger) {
-  const t = totals(ledger)
+  tallyLedger = ledger
+  const t = totals(ledger, tallyView)
   const box = $('total')
   box.replaceChildren()
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
@@ -232,7 +237,27 @@ function renderTotal(ledger) {
   box.append(add('p', 'head', t.head))
   if (t.rows.length) {
     const table = add('div', 'tally')
-    table.append(add('span', ''), add('span', 'w', 'women'), add('span', 'm', 'men'))
+    // a little two-way switch in the corner of the table: percentages or numbers, for every row at once
+    const seg = add('div', 'seg')
+    seg.setAttribute('role', 'group')
+    seg.setAttribute('aria-label', 'show percentages or numbers')
+    for (const [view, text, hint] of [['percent', '%', 'percentages'], ['number', '#', 'numbers']]) {
+      const b = add('button', view === tallyView ? 'on' : '', text)
+      b.type = 'button'
+      b.dataset.gloss = hint
+      b.setAttribute('aria-label', hint)
+      b.setAttribute('aria-pressed', view === tallyView)
+      b.onclick = async () => {
+        if (view === tallyView) return
+        tallyView = view
+        hideGloss()
+        renderTotal(tallyLedger)
+        const cur = (await chrome.storage.local.get('settings')).settings || {}
+        await chrome.storage.local.set({ settings: { ...cur, tallyView: view } })
+      }
+      seg.append(b)
+    }
+    table.append(seg, add('span', 'w', 'women'), add('span', 'm', 'men'))
     for (const [label, w, m, title] of t.rows) {
       const l = add('span', 'label', label)
       if (title) l.dataset.gloss = title
@@ -252,13 +277,15 @@ function renderTotal(ledger) {
 
 // the running total. returns { head, rows: [label, women, men, hover] } or null if nothing's been read.
 // authors aren't in the tally: they're still saved with each article, see docs/future.md.
-function totals(ledger) {
+function totals(ledger, view = 'percent') {
   const n = ledger.length
   if (!n) return null
 
   const sum = (f) => ledger.reduce((a, e) => a + f(e.counts), 0)
   const pct = (x, total) => (total ? Math.round((100 * x) / total) + '%' : '-')
-  const of = (x, total) => `${x} of ${total}`
+  const num = view === 'number'
+  // one format for every row: a share of the whole, or the plain numbers behind it
+  const share = (x, total) => (num ? x.toLocaleString() : pct(x, total))
 
   const scored = ledger.filter((e) => e.scored)
   const passed = scored.filter((e) => e.pass)
@@ -266,16 +293,21 @@ function totals(ledger) {
   const spAll = sp.woman + sp.man + sp.unknown
   const w = { woman: sum((c) => c.words.woman), man: sum((c) => c.words.man), unknown: sum((c) => c.words.unknown) }
   const wAll = w.woman + w.man + w.unknown
-  const named = { woman: sum((c) => c.people.woman), man: sum((c) => c.people.man) }
+  const named = { woman: sum((c) => c.people.woman), man: sum((c) => c.people.man), unknown: sum((c) => c.people.unknown || 0) }
+  const namedAll = named.woman + named.man + named.unknown
   // introduced through someone else or by their looks, each person once (older entries: through + looks)
   const framed = (g) => sum((c) => (c.framed ? c.framed[g] : Math.min(c.people[g], c.through[g] + c.looks[g])))
 
   const head = `${n} article${n === 1 ? '' : 's'} read · ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
   const rows = []
-  if (spAll) rows.push(['quoted', pct(sp.woman, spAll), pct(sp.man, spAll), 'Women and men as a share of everyone quoted. The rest have no gender here.'])
-  if (wAll) rows.push(['quoted words', pct(w.woman, wAll), pct(w.man, wAll), 'Women and men as a share of all the words in quotes.'])
-  if (named.woman || named.man) rows.push(['got to speak', of(sp.woman, named.woman), of(sp.man, named.man), 'Of the women named, how many were quoted. Same for the men.'])
-  if (framed('woman') || framed('man')) rows.push(['framed', of(framed('woman'), named.woman), of(framed('man'), named.man), "Women and men who were introduced through someone else (as a wife or mother, say) or by their looks."])
+  const rest = num ? '' : ' The rest have no gender here.'
+  if (namedAll) rows.push(['named', share(named.woman, namedAll), share(named.man, namedAll), `Women and men ${num ? 'named' : 'as a share of everyone named'}.${rest}`])
+  if (spAll) rows.push(['quoted', share(sp.woman, spAll), share(sp.man, spAll), `Women and men ${num ? 'quoted' : 'as a share of everyone quoted'}.${rest}`])
+  if (wAll) rows.push(['quoted words', share(w.woman, wAll), share(w.man, wAll), num ? 'The words women and men were quoted saying.' : 'Women and men as a share of all the words in quotes.'])
+  // these two are out of the women (or men) named, so numbers read "3 of 12"
+  const outOf = (x, total) => (num ? `${x} of ${total}` : pct(x, total))
+  if (named.woman || named.man) rows.push(['got to speak', outOf(sp.woman, named.woman), outOf(sp.man, named.man), 'Of the women named, how many were quoted. Same for the men.'])
+  if (framed('woman') || framed('man')) rows.push(['framed', outOf(framed('woman'), named.woman), outOf(framed('man'), named.man), 'Women and men who were introduced through someone else (as a wife or mother, say) or by their looks, out of those named.'])
   return { head, rows }
 }
 

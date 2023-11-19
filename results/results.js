@@ -1,8 +1,10 @@
-// full results: what your whole reading says, in three findings.
+// full results: what your whole reading says, in three findings, then the authors.
 //
 //   seen    who appears at all
 //   heard   of those who appear, who gets to speak
 //   framed  of those who appear, who is introduced through someone else or by their looks
+//
+//   authors who wrote what you read (last, and not part of the test)
 //
 // the same numbers as the popup, worked out by SP.findings (reader/score.js).
 // opened in its own tab from the popup. everything is read from this browser's
@@ -57,6 +59,14 @@ async function main() {
   framed.append(...pair('framed', f.framed, 'of the people named'))
 
   out.append(seen, heard, framed)
+
+  // authors, last of the findings: who wrote what you read. it isn't part of the test, so it sits down here
+  if (f.authors.count) {
+    const by = section('authors', `women: ${f.authors.woman}% of the ${s(f.authors.count, 'author')} you read`)
+    by.append(...pair('written by', f.authors))
+    if (f.authors.unknown) by.append(el('p', 'dim', `${f.authors.unknown}% not gendered, or no author found`))
+    out.append(by)
+  }
 
   // the small print
   out.append(el('p', 'foot', `based on ${s(f.articles, 'article')} · ${f.guessed}% of genders guessed from first names · the more you read, the clearer the pattern`))

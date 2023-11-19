@@ -129,6 +129,11 @@ SP.findings = function (ledger) {
   const words = g3((c) => c.words)
   const wordsAll = words.woman + words.man + words.unknown
   const scored = ledger.filter((e) => e.scored)
+  // who wrote the articles: one count per byline, so someone you read twice counts twice. never part of the test.
+  // (older entries only saved the list of authors, not the count)
+  const byline = (e) => (e.counts && e.counts.authors) || (e.authors || []).reduce((a, x) => { a[x.gender === 'woman' || x.gender === 'man' ? x.gender : 'unknown']++; return a }, { woman: 0, man: 0, unknown: 0 })
+  const authors = ledger.reduce((a, e) => { const b = byline(e); return { woman: a.woman + b.woman, man: a.man + b.man, unknown: a.unknown + b.unknown } }, { woman: 0, man: 0, unknown: 0 })
+  const authorsAll = authors.woman + authors.man + authors.unknown
 
   return {
     articles: ledger.length,
@@ -140,6 +145,7 @@ SP.findings = function (ledger) {
     words: { woman: pct(words.woman, wordsAll), man: pct(words.man, wordsAll) },    // share of the quoted words
     framed: { woman: pct(framed.woman, named.woman), man: pct(framed.man, named.man) },
     named,
+    authors: { woman: pct(authors.woman, authorsAll), man: pct(authors.man, authorsAll), unknown: pct(authors.unknown, authorsAll), count: authorsAll, counts: authors },
     guessed: pct(how.name, how.text + how.name + how.known + how.none), // % of genders that came from first names
   }
 }

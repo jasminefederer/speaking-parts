@@ -117,6 +117,8 @@ body { transition: width .3s ease; }
 .tally .w, .tally .m { text-align: right; font-size: 10px; letter-spacing: .04em; }
 .tally .w { color: var(--woman); }
 .tally .m { color: var(--man); }
+.tally .seg { align-self: center; justify-self: start; }
+.tally .seg button { width: 26px; height: 20px; font-size: 10px; }
 .tally .label { color: var(--dim); }
 .tally .n { text-align: right; }
 .panel .sub.first { margin-top: 0; }

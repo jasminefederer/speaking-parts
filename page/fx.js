@@ -195,6 +195,28 @@ function fxRand(a, b) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
+// the words a tumble can land on. a tumble means something: the words that mark someone speaking
+// ("said", "warned", "insisted"), and now and then another strong verb. speech verbs are a list; the
+// others are found by looking at the few words around a chosen one (never the whole article).
+var SPEECH = new Set(`said says say saying told tells telling asked asks added adds adding argued argues arguing claimed claims claiming
+  warned warns warning insisted insists insisting admitted admits admitting denied denies denying announced announces declared declares
+  explained explains explaining stated states stating replied replies responded responds suggested suggests suggesting
+  noted notes noting stressed stresses revealed reveals confirmed confirms complained complains demanded demands
+  promised promises predicted predicts accused accuses acknowledged acknowledges described describes called calls
+  recalled recalls remarked remarks wrote writes urged urges vowed vows pledged pledges conceded concedes
+  maintained maintains continued continues shouted shouts whispered whispers laughed joked joking`.split(/\s+/))
+var fxBare = (t) => t.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '')
+// is this word an interesting verb that isn't a speech verb? only asked of the few words a tumble might pick
+function fxStrongVerb(words, i) {
+  const bare = fxBare(words[i].text)
+  if (bare.length < 6 || !/(ed|ing)$/.test(bare) || SPEECH.has(bare) || typeof nlp !== 'function') return false
+  try {
+    const near = words.slice(Math.max(0, i - 6), i + 4).map((w) => w.text).join(' ')
+    return nlp(near).match('#Verb').out('array').some((v) => fxBare(v).split(/\s+/).includes(bare)) &&
+      !nlp(near).match('#Auxiliary').out('array').some((v) => fxBare(v) === bare)
+  } catch (e) { return false }
+}
+
 // dark letters get light ones when inverted, and the other way round
 function fxContrast(color) {
   const [r, g, b] = (color.match(/[\d.]+/g) || [0, 0, 0]).map(Number)
@@ -530,12 +552,33 @@ SP.fx = function (layer, article, line) {
       // each move has its own seed, so with several switched on they pick different words.
       // a rare one (the tumble) gets rarer still as the amount comes down
       const chance = 0.25 * AMT * (cfg.rare ? AMT : 1)
-      if (w.text.length > 3 && fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0)) < chance) {
+      const roll = fxRand(w.i, 11 + name.length * 7 + name.charCodeAt(0))
+      if (cfg.meaning) return pickTumble(m, w, t, name, cfg, roll)
+      if (w.text.length > 3 && roll < chance) {
         m.go.set(w.i, { w, born: t, name, dur: cfg.dur * (0.75 + 0.9 * fxRand(w.i, 71)) })
         busy.add(w.i)
       }
     })
     playMoves(t, m)
+  }
+  // the tumble: only on a speech verb (most of the time) or another strong verb (now and then), never
+  // two close together, and each turns the other way and takes a different time to the one before
+  const tumbles = { last: null, way: 0, speed: -1 }
+  const SPEEDS = [0.8, 1.5, 1.1] // quick, slow, medium
+  function pickTumble(m, w, t, name, cfg, roll) {
+    const bare = fxBare(w.text)
+    const speech = SPEECH.has(bare)
+    const chance = speech ? Math.min(1, 1.5 * AMT) : 0.2 * AMT
+    if (roll >= chance) return
+    if (!speech && !fxStrongVerb(words, w.i)) return
+    const L = tumbles.last // not within a few lines, or a second and a half, of the last one
+    if (L && (Math.abs(w.y - L.y) < 60 || t - L.t < 1500)) return
+    const way = tumbles.way ? -tumbles.way : fxRand(w.i, 5) < 0.5 ? 1 : -1
+    const others = SPEEDS.map((_, n) => n).filter((n) => n !== tumbles.speed) // any speed but the last one's
+    const speed = others[Math.floor(fxRand(w.i, 6) * others.length) % others.length]
+    tumbles.way = way; tumbles.speed = speed; tumbles.last = { y: w.y, t }
+    m.go.set(w.i, { w, born: t, name, way, dur: cfg.dur * SPEEDS[speed] * (0.9 + 0.2 * fxRand(w.i, 71)) })
+    busy.add(w.i)
   }
   // play every move that's in progress (all styles, or just one). also used to let them finish after the sweep ends
   function playMoves(t, only) {
@@ -549,7 +592,7 @@ SP.fx = function (layer, article, line) {
         // 0 -> 1 quickly, hold, then back to 0
         const a = k < cfg.up ? 1 - Math.pow(1 - k / cfg.up, 3) : k < cfg.hold ? 1 : 1 - ease2((k - cfg.hold) / (1 - cfg.hold))
         const scale = 1 + (cfg.scale - 1) * (0.5 + 0.5 * AMT) * a
-        const turn = cfg.spin ? ease2(Math.min(1, k / (cfg.spinEnd || 1))) * Math.PI * 2 : 0
+        const turn = cfg.spin ? ease2(Math.min(1, k / (cfg.spinEnd || 1))) * Math.PI * 2 * (g.way || 1) : 0
         const hop = cfg.hop ? -cfg.hop * (0.5 + 0.5 * AMT) * Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) : 0
         ctx.globalAlpha = 1
         ctx.fillStyle = bg // the real word is hidden for now
@@ -560,13 +603,13 @@ SP.fx = function (layer, article, line) {
         ctx.scale(scale, scale)
         if (cfg.pad) { // a block behind it, in the scan colour, growing with it
           ctx.globalAlpha = Math.min(1, a * 1.5)
-          ctx.fillStyle = C.hot
+          ctx.fillStyle = cfg.padColor || C.hot
           ctx.fillRect(-w.w / 2 - 3, -w.h / 2 - 1, w.w + 6, w.h + 2)
         }
         ctx.globalAlpha = 1
         ctx.font = w.font
         ctx.textBaseline = 'alphabetic'
-        ctx.fillStyle = cfg.pad && a > 0.2 ? C.on : cfg.spin && !cfg.pad ? C.hot : w.color
+        ctx.fillStyle = cfg.pad && a > 0.2 ? (cfg.padColor ? '#ffffff' : C.on) : cfg.spin && !cfg.pad ? C.hot : w.color
         ctx.fillText(w.text, -w.w / 2, -w.h / 2 + ascent(w))
         ctx.restore()
       }
@@ -576,7 +619,7 @@ SP.fx = function (layer, article, line) {
   function paintSpin(y, t, pick) { paintMove('spin', { scale: 1.35, spin: true, dur: 1100, up: 0.25, hold: 0.6 }, y, t, pick) }
   function paintJump(y, t, pick) { paintMove('jump', { scale: 1.15, hop: 16, dur: 800, up: 0.25, hold: 0.6 }, y, t, pick) }
   // the tumble turns over by 65% of its time, then stays big until half way and shrinks back slowly
-  function paintTumble(y, t, pick) { paintMove('tumble', { scale: 2.4, spin: true, pad: true, rare: true, dur: 1600, up: 0.18, hold: 0.5, spinEnd: 0.65 }, y, t, pick) }
+  function paintTumble(y, t, pick) { paintMove('tumble', { scale: 2.4, spin: true, pad: true, padColor: SELECT, meaning: true, rare: true, dur: 1600, up: 0.18, hold: 0.5, spinEnd: 0.65 }, y, t, pick) }
 
   // as the line passes, some letters drop out and fall, spinning. the gap they leave
   // fills back in a second later
