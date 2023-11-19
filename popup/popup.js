@@ -234,7 +234,9 @@ function renderTotal(ledger) {
   box.replaceChildren()
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
   if (!t) { box.append(add('p', 'dim', 'nothing read yet. go on, read something.')); evenHeights(); return }
-  box.append(add('p', 'head', t.head))
+  const head = add('p', 'head', t.head)
+  head.dataset.gloss = "Passes if two or more women are quoted. If fewer than two people are quoted it isn't tested. Like the Bechdel test, but for the news."
+  box.append(head)
   if (t.rows.length) {
     const table = add('div', 'tally')
     // a little two-way switch in the corner of the table: percentages or numbers, for every row at once
@@ -298,7 +300,7 @@ function totals(ledger, view = 'percent') {
   // introduced through someone else or by their looks, each person once (older entries: through + looks)
   const framed = (g) => sum((c) => (c.framed ? c.framed[g] : Math.min(c.people[g], c.through[g] + c.looks[g])))
 
-  const head = `${n} article${n === 1 ? '' : 's'} read · ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
+  const head = `${n} article${n === 1 ? '' : 's'} read, ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
   const rows = []
   const rest = num ? '' : ' The rest have no gender here.'
   if (namedAll) rows.push(['named', share(named.woman, namedAll), share(named.man, namedAll), `Women and men ${num ? 'named' : 'as a share of everyone named'}.${rest}`])

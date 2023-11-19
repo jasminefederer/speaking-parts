@@ -26,7 +26,7 @@ async function main() {
 
   // the headline
   const head = el('p', 'headline')
-  head.append(`${s(f.articles, 'article')} read · `)
+  head.append(`${s(f.articles, 'article')} read, `)
   head.append(f.tested ? el('b', '', `${f.passed} of ${f.tested} tested passed the speaking parts test`) : 'none tested yet')
   out.append(head)
 
@@ -69,7 +69,7 @@ async function main() {
   }
 
   // the small print
-  out.append(el('p', 'foot', `based on ${s(f.articles, 'article')} · ${f.guessed}% of genders guessed from first names · the more you read, the clearer the pattern`))
+  out.append(el('p', 'foot', `based on ${s(f.articles, 'article')}. ${f.guessed}% of genders guessed from first names. the more you read, the clearer the pattern.`))
 }
 
 // a labelled pair of bars, women then men: "quoted" / women ▬▬── 12% / men ▬▬▬▬▬▬ 82%
