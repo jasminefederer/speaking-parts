@@ -52,7 +52,13 @@ SP.words = {
   // with a surname ("India Hicks") the first name is guessed from as usual.
   // hand-picked, so edit freely. the language library already knows most cities and
   // countries; this list is for the ones it takes for first names.
-  alsoPlaces: ['chelsea', 'india', 'georgia', 'florence', 'paris', 'sydney', 'phoenix', 'austin', 'madison', 'brooklyn', 'dallas', 'chester', 'lincoln', 'preston', 'charlton', 'victoria', 'virginia', 'carolina', 'adelaide', 'regina', 'savannah', 'denver', 'devon', 'kent', 'albany', 'israel', 'jordan', 'chad', 'kenya', 'asia', 'africa', 'america', 'china', 'ireland', 'holland', 'lourdes', 'valencia', 'aston', 'everton', 'millwall', 'fulham', 'bournemouth', 'brentford', 'burnley', 'reading', 'derby', 'stoke', 'mercedes', 'ferrari', 'tiffany', 'harrods', 'mclaren', 'williams'],
+  alsoPlaces: ['chelsea', 'india', 'georgia', 'florence', 'paris', 'sydney', 'phoenix', 'austin', 'madison', 'brooklyn', 'dallas', 'chester', 'lincoln', 'preston', 'charlton', 'victoria', 'virginia', 'carolina', 'adelaide', 'regina', 'savannah', 'denver', 'devon', 'kent', 'albany', 'israel', 'jordan', 'chad', 'kenya', 'asia', 'africa', 'america', 'china', 'ireland', 'holland', 'lourdes', 'valencia', 'aston', 'everton', 'millwall', 'fulham', 'bournemouth', 'brentford', 'burnley', 'reading', 'derby', 'stoke', 'mercedes', 'ferrari', 'tiffany', 'harrods', 'mclaren', 'williams', 'apple', 'meta', 'tesla', 'dove', 'lexus', 'jaguar', 'shell', 'nokia', 'sony'],
+
+  // companies and products whose first word is also a first name: "Apple Music", "Meta Platforms", "Tesla Motors".
+  // "Apple" is a woman's name in the lists, so these were gendered as women. with another everyday word after
+  // them they're a company; with a surname ("Apple Martin") they're a person. (the one-word ones are in alsoPlaces.)
+  brands: ['apple', 'meta', 'tesla', 'dove', 'lexus', 'jaguar', 'shell', 'nokia', 'sony', 'ford', 'mercedes', 'tiffany', 'amazon', 'virgin', 'orange', 'windows', 'uber', 'visa'],
+  brandWords: ['music', 'motors', 'platforms', 'inc', 'store', 'pay', 'tv', 'news', 'maps', 'cash', 'card', 'bank', 'airlines', 'group', 'labs'],
 
   // football clubs, for names like "Real Madrid" or "Against Real Madrid". the language library
   // tags "Madrid" as a place but not "Real", so a name only counts as a place when every word is

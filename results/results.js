@@ -30,7 +30,7 @@ async function main() {
   head.append(f.tested ? el('b', '', `${f.passed} of ${f.tested} tested passed the speaking parts test`) : 'none tested yet')
   out.append(head)
 
-  // the same words as the popup: named, heard, voice, got to speak, framed.
+  // the same words as the popup: named, heard, voice, named who spoke, framed.
   // seen: one split bar of everyone named
   const seen = section('seen', `women: ${f.seen.woman}% of the people named`)
   const split = el('div', 'split')
@@ -50,15 +50,21 @@ async function main() {
   }
   seen.append(split, key)
 
-  // heard: who's quoted, whose words, and of the people named, who got to speak
+  // heard: who's quoted, whose words, and of the people named, who spoke
   const heard = section('heard', `women: ${f.quoted.woman}% of the people quoted, ${f.words.woman}% of the quoted words`)
-  heard.append(...pair('heard', f.quoted), ...pair('voice', f.words), ...pair('got to speak', f.heard, 'of the people named'))
+  heard.append(...pair('heard', f.quoted), ...pair('voice', f.words), ...pair('named who spoke', f.heard, 'of the people named'))
 
   // framed
   const framed = section('framed', 'introduced through someone else or by their looks')
   framed.append(...pair('framed', f.framed, 'of the people named'))
 
   out.append(seen, heard, framed)
+
+  // the same test run for men, for comparison. only once something has been tested
+  if (f.tested) {
+    const cmp = section('for comparison', `run the same test for men and ${f.menPassed} of ${f.tested} tested articles pass, against ${f.passed} of ${f.tested} for women.`)
+    out.append(cmp)
+  }
 
   // authors, last of the findings: who wrote what you read. it isn't part of the test, so it sits down here
   if (f.authors.count) {

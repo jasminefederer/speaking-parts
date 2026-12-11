@@ -165,6 +165,8 @@ SP.verify = function (reading, text, nlp) {
 function looksLikePerson(p, evidence, nlp) {
   const name = String(p.name || p.last || '').trim()
   const words = name.split(/\s+/).filter(Boolean)
+  // a company that starts with a first name ("Apple Music", "Meta Platforms") is never a person. "Apple Martin" is.
+  if (words.length > 1 && SP.words.brands.includes(words[0].toLowerCase()) && words.slice(1).some((w) => SP.words.brandWords.includes(w.toLowerCase()) || isEverydayWord(w, nlp))) return false
   // a football club ("Real Madrid") is never a person, even if a "his" lands near it. it only
   // gets through if it starts with a first name and doesn't end in the club ("Jordan Everton").
   if (words.some((w) => SP.words.clubs.includes(w.toLowerCase())) && !(words.length > 1 && !SP.words.clubs.includes(words[words.length - 1].toLowerCase()) && !SP.words.clubs.includes(words[0].toLowerCase()) && !SP.words.alsoPlaces.includes(words[0].toLowerCase()) && SP.guessFromName(words[0], nlp))) return false

@@ -88,6 +88,8 @@ SP.score = function (verified) {
       // introduced through someone else OR by their looks, each person counted once
       framed: byGender(people.filter((p) => p.through.length || p.looks.length)),
       authors: byGender(verified.authors || []),
+      // speakers who speak as themselves (not through someone else, not by their looks): what the test counts. used to run the same test for men
+      standing: byGender(speakers.filter((p) => !p.through.length && !p.looks.length)),
       how: {
         text: people.filter((p) => p.how === 'text').length,
         name: people.filter((p) => p.how === 'name').length,
@@ -134,6 +136,9 @@ SP.findings = function (ledger) {
   const byline = (e) => (e.counts && e.counts.authors) || (e.authors || []).reduce((a, x) => { a[x.gender === 'woman' || x.gender === 'man' ? x.gender : 'unknown']++; return a }, { woman: 0, man: 0, unknown: 0 })
   const authors = ledger.reduce((a, e) => { const b = byline(e); return { woman: a.woman + b.woman, man: a.man + b.man, unknown: a.unknown + b.unknown } }, { woman: 0, man: 0, unknown: 0 })
   const authorsAll = authors.woman + authors.man + authors.unknown
+  // the same test run for men, for comparison: two or more men speaking as themselves, out of the articles that were tested.
+  // (older entries didn't save who spoke as themselves, so their men who spoke are used)
+  const menPassed = scored.filter((e) => ((e.counts.standing || e.counts.speakers).man || 0) >= 2).length
 
   return {
     articles: ledger.length,
@@ -145,6 +150,7 @@ SP.findings = function (ledger) {
     words: { woman: pct(words.woman, wordsAll), man: pct(words.man, wordsAll) },    // share of the quoted words
     framed: { woman: pct(framed.woman, named.woman), man: pct(framed.man, named.man) },
     named,
+    menPassed,
     authors: { woman: pct(authors.woman, authorsAll), man: pct(authors.man, authorsAll), unknown: pct(authors.unknown, authorsAll), count: authorsAll, counts: authors },
     guessed: pct(how.name, how.text + how.name + how.known + how.none), // % of genders that came from first names
   }

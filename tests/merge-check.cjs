@@ -104,6 +104,14 @@ checks.push(
   ['rules: an unknown first name ("Zorbek Tallis") and a unisex one ("Robin Vale") still are', ['Zorbek Tallis', 'Robin Vale'].every((n) => v8.people.some((p) => p.name === n))],
 )
 
+// companies that start with a first name: "Apple" is a woman's name in the lists, "Apple Music" is not a woman
+const t9 = 'Apple Music said the update was live. Meta Platforms said it would appeal. Apple Martin said she was pleased.'
+const v9 = SP.verify(SP.readWithRules(t9, nlp), t9, nlp)
+checks.push(
+  ['rules: "Apple Music" and "Meta Platforms" are not people', !v9.people.find((p) => /Music|Platforms/.test(p.name))],
+  ['rules: "Apple Martin" still is, and a woman', v9.people.some((p) => p.name === 'Apple Martin' && p.gender === 'woman')],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

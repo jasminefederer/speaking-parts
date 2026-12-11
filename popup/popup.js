@@ -308,7 +308,7 @@ function totals(ledger, view = 'percent') {
   if (wAll) rows.push(['voice', share(w.woman, wAll), share(w.man, wAll), num ? 'The words women and men were quoted saying.' : 'Women and men as a share of all the words in quotes.'])
   // these two are out of the women (or men) named, so numbers read "3 of 12"
   const outOf = (x, total) => (num ? `${x} of ${total}` : pct(x, total))
-  if (named.woman || named.man) rows.push(['got to speak', outOf(sp.woman, named.woman), outOf(sp.man, named.man), 'Of the women named, how many were heard. Same for the men.'])
+  if (named.woman || named.man) rows.push(['named who spoke', outOf(sp.woman, named.woman), outOf(sp.man, named.man), 'Of the women named, how many were heard. Same for the men.'])
   if (framed('woman') || framed('man')) rows.push(['framed', outOf(framed('woman'), named.woman), outOf(framed('man'), named.man), 'Women and men who were introduced through someone else (as a wife or mother, say) or by their looks, out of those named.'])
   return { head, rows }
 }
