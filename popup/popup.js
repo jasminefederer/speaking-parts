@@ -297,8 +297,6 @@ function totals(ledger, view = 'percent') {
   const wAll = w.woman + w.man + w.unknown
   const named = { woman: sum((c) => c.people.woman), man: sum((c) => c.people.man), unknown: sum((c) => c.people.unknown || 0) }
   const namedAll = named.woman + named.man + named.unknown
-  // introduced through someone else or by their looks, each person once (older entries: through + looks)
-  const framed = (g) => sum((c) => (c.framed ? c.framed[g] : Math.min(c.people[g], c.through[g] + c.looks[g])))
 
   const head = `${n} article${n === 1 ? '' : 's'} read, ` + (scored.length ? `${passed.length} of ${scored.length} tested passed` : 'none tested yet')
   const rows = []
@@ -306,10 +304,9 @@ function totals(ledger, view = 'percent') {
   if (namedAll) rows.push(['named', share(named.woman, namedAll), share(named.man, namedAll), `Women and men ${num ? 'named' : 'as a share of everyone named'}.${rest}`])
   if (spAll) rows.push(['heard', share(sp.woman, spAll), share(sp.man, spAll), `Women and men ${num ? 'quoted or reported speaking' : 'as a share of everyone quoted or reported speaking'}.${rest}`])
   if (wAll) rows.push(['voice', share(w.woman, wAll), share(w.man, wAll), num ? 'The words women and men were quoted saying.' : 'Women and men as a share of all the words in quotes.'])
-  // these two are out of the women (or men) named, so numbers read "3 of 12"
+  // out of the women (or men) named, so numbers read "3 of 12"
   const outOf = (x, total) => (num ? `${x} of ${total}` : pct(x, total))
   if (named.woman || named.man) rows.push(['named who spoke', outOf(sp.woman, named.woman), outOf(sp.man, named.man), 'Of the women named, how many were heard. Same for the men.'])
-  if (framed('woman') || framed('man')) rows.push(['framed', outOf(framed('woman'), named.woman), outOf(framed('man'), named.man), 'Women and men who were introduced through someone else (as a wife or mother, say) or by their looks, out of those named.'])
   return { head, rows }
 }
 

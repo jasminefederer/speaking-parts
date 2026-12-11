@@ -170,6 +170,18 @@ SP.readWithRules = function (text, nlp) {
     if (titled || speaks || aside || knownFirst || saidBy || surnameSpeaks) addPerson(group)
   }
 
+  // the hand-made list of known people (data/people.js) is also a list of names to look for. a one-word
+  // stage name ("Skepta") has nothing else to mark it as a person, so it's only found because it's listed.
+  // matched on the exact name, as a whole word, and only where it's capitalised.
+  for (const key of Object.keys(globalThis.SP_PEOPLE || {})) {
+    const re = new RegExp('(?<![\\p{L}\\p{N}])' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu')
+    let m
+    while ((m = re.exec(text))) {
+      if (!/\p{Lu}/u.test(m[0][0]) || inTitleCaseLine(m.index)) continue
+      addPerson(SP.tokenize(m[0]).map((t) => ({ ...t, start: t.start + m.index, end: t.end + m.index })))
+    }
+  }
+
   function addPerson(words) {
     const last = words[words.length - 1].raw.replace(/[’']s$/, '')
     const first = words.length > 1 ? words[0].raw : null

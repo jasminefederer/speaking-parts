@@ -21,6 +21,10 @@ globalThis.SP_PEOPLE = {
   // lookup is matched on the exact name, so both spellings are here (the article says "Guler").
   'arda guler': { gender: 'man', source: 'checked by hand' },
   'arda güler': { gender: 'man', source: 'checked by hand' },
+  // two musicians in a guardian piece on spotify's "audio twin" (2026-12-11), each known by one name. the
+  // reader can't tell a one-word stage name from a label or a brand, so it only finds these because they're here.
+  'skepta': { gender: 'man', source: 'checked by hand' },
+  'plaqueboymax': { gender: 'man', source: 'checked by hand' },
 }
 
 if (typeof module !== 'undefined') module.exports = globalThis.SP_PEOPLE

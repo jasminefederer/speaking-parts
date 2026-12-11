@@ -112,6 +112,16 @@ checks.push(
   ['rules: "Apple Martin" still is, and a woman', v9.people.some((p) => p.name === 'Apple Martin' && p.gender === 'woman')],
 )
 
+// the hand-made list of known people is also a list of names to look for: a one-word stage name has nothing else to mark it as a person
+const t10 = 'She listened to Victory Lap by Fred Again, PlaqueBoyMax and Skepta. A skepta-style beat played.'
+const v10 = SP.verify(SP.readWithRules(t10, nlp), t10, nlp)
+const g10 = (n) => v10.people.find((p) => p.name === n)
+checks.push(
+  ['rules: "Skepta" and "PlaqueBoyMax" are found because they are on the known list', !!g10('Skepta') && !!g10('PlaqueBoyMax')],
+  ['rules: they get their gender from the list', g10('Skepta') && g10('Skepta').gender === 'man' && g10('Skepta').how === 'known'],
+  ['rules: a lowercase "skepta-style" is not a mention', g10('Skepta') && g10('Skepta').mentions.length === 1],
+)
+
 // one-word names, from the rules
 const v3 = SP.verify({ reader: 'rules', people: [
   { name: 'Gabriel', first: null, last: 'Gabriel', mentions: [{ start: 0, end: 7 }], evidence: [], speech: [], through: [], looks: [] },

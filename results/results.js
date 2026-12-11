@@ -30,7 +30,7 @@ async function main() {
   head.append(f.tested ? el('b', '', `${f.passed} of ${f.tested} tested passed the speaking parts test`) : 'none tested yet')
   out.append(head)
 
-  // the same words as the popup: named, heard, voice, named who spoke, framed.
+  // the same words as the popup: named, heard, voice, named who spoke. framed is only here: it's too rare to show in the popup.
   // seen: one split bar of everyone named
   const seen = section('seen', `women: ${f.seen.woman}% of the people named`)
   const split = el('div', 'split')
@@ -57,6 +57,7 @@ async function main() {
   // framed
   const framed = section('framed', 'introduced through someone else or by their looks')
   framed.append(...pair('framed', f.framed, 'of the people named'))
+  framed.append(el('p', 'dim', 'only counts people introduced as someone\'s wife, mother and so on, or by their looks, from fixed word lists. it can miss some, so a low number here isn\'t proof it doesn\'t happen.'))
 
   out.append(seen, heard, framed)
 
