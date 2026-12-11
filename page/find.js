@@ -12,7 +12,7 @@ globalThis.SP = globalThis.SP || {}
 
 // bits of a page that are never the article
 SP.NOT_ARTICLE = 'nav, aside, footer, form, button, figure, script, style, noscript, [role="complementary"], [aria-hidden="true"], [hidden]'
-SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|outbrain|taboola|sidebar|footer|signup|paywall|trending|popular|read-?next|up-?next|more-?stories|more-?from|also-?read|you-?may|you-?might|teaser|story-?list|right-?rail|side-?rail|visually-?hidden|sr-only|screen-?reader)/i
+SP.NOT_ARTICLE_NAMES = /(related|newsletter|promo|share|social|comment|byline|author|advert|ad-slot|caption|credit|subscribe|recommend|most-?read|most-?viewed|most-?popular|most-?shared|top-?stories|outbrain|taboola|sidebar|footer|signup|paywall|trending|popular|read-?next|up-?next|more-?stories|more-?from|also-?read|you-?may|you-?might|teaser|story-?list|right-?rail|side-?rail|visually-?hidden|sr-only|screen-?reader)/i
 
 // image captions. the picture and its credit are never the article, but the caption says
 // who's in the picture, and often gives a full name ("Kylian Mbappe celebrates") where
@@ -25,6 +25,34 @@ var CAPTION_LABEL = /^\s*(image|photo|picture|video)\s+caption\s*,?\s*$/i
 // a photographer isn't someone in the story, so the caption is read up to here.
 var CAPTION_CREDIT = /^\s*((image|photo|picture|video)\s+(source|credit)\b|(photograph|photo|picture|credit|copyright)\s*[:,]|(getty images|pa media|reuters|afp|ap photo|shutterstock|alamy)\b)/i
 var CREDIT_INSIDE = /\s(image source|image credit|photograph|photo|picture|credit|copyright)\s*[:,]/i
+
+// everything on an element that names what it is: class, id, and the data attributes sites use for
+// the same job (the guardian marks its "most viewed" box with data-component and data-link-name)
+function labelOf(e) {
+  const cls = typeof e.className === 'string' ? e.className : ''
+  const get = (a) => (e.getAttribute ? e.getAttribute(a) || '' : '')
+  return [cls, e.id, get('data-component'), get('data-link-name'), get('data-testid'), get('data-name'), get('aria-label')].join(' ')
+}
+
+// where the article's own text sits across the page: the left and right edges of its long
+// paragraphs (not the ones that are mostly links). a "most viewed" box or other rail sits
+// beside that column, not in it. null if there isn't enough text to tell.
+function columnOf(root) {
+  const rects = []
+  for (const p of root.querySelectorAll('p')) {
+    if (p.textContent.trim().length < 120 || !p.getClientRects().length || linkShare(p) > 0.3) continue
+    const r = p.getBoundingClientRect()
+    if (r.width > 0) rects.push(r)
+  }
+  if (rects.length < 2) return null
+  return { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) }
+}
+// entirely to the right of the column: a side rail. (a byline can sit in the left margin, so only the right is checked)
+function rightOf(col, el) {
+  if (!col) return false
+  const r = el.getBoundingClientRect()
+  return r.width > 0 && (r.left + r.right) / 2 > col.right + 24
+}
 
 function paragraphText(el) {
   let n = 0
@@ -71,7 +99,7 @@ function pickRoot(doc) {
 function skip(el, root, caption) {
   for (let e = el; e && e !== root; e = e.parentElement) {
     if (e.matches(SP.NOT_ARTICLE) && !(caption && e.matches('figure'))) return true
-    const names = (typeof e.className === 'string' ? e.className : '') + ' ' + e.id
+    const names = labelOf(e)
     if (SP.NOT_ARTICLE_NAMES.test(caption ? names.replace(/caption/gi, '') : names)) return true
   }
   return false
@@ -82,7 +110,7 @@ function skip(el, root, caption) {
 // marked, so the reader never mistakes the author for a source.
 SP.AUTHOR_SEL = '[rel~="author"], [itemprop="author"], [class*="byline" i], [class*="author" i], [id*="byline" i], [id*="author" i], [data-testid*="byline" i], [data-testid*="author" i]'
 // ("authority" is here because it contains "author": wikipedia's "authority control" box of library links was being read as a byline)
-SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|sidebar|newsletter|promo|share|social|outbrain|taboola|authorit)/i
+SP.NOT_AUTHOR_NAMES = /(comment|related|recommend|most-?read|most-?viewed|most-?popular|most-?shared|top-?stories|trending|sidebar|newsletter|promo|share|social|outbrain|taboola|authorit)/i
 
 // links to an author's page (/author/..., /profile/...) work the same on any site.
 // a link inside a paragraph is more likely a source or a related story, so those are ignored.
@@ -95,7 +123,7 @@ function authorLinks(scope) {
     if (!t || t.length > 60 || a.closest('p, li, blockquote') || !a.getClientRects().length) continue
     let bad = false
     for (let e = a; e && e !== scope; e = e.parentElement) {
-      if (SP.NOT_AUTHOR_NAMES.test((typeof e.className === 'string' ? e.className : '') + ' ' + e.id)) { bad = true; break }
+      if (SP.NOT_AUTHOR_NAMES.test(labelOf(e))) { bad = true; break }
     }
     if (!bad) out.push(a)
   }
@@ -120,7 +148,7 @@ function authorElements(root) {
     if (!el.getClientRects().length) continue // hidden
     let bad = false
     for (let e = el; e && e !== scope; e = e.parentElement) {
-      if (SP.NOT_AUTHOR_NAMES.test((typeof e.className === 'string' ? e.className : '') + ' ' + e.id)) { bad = true; break }
+      if (SP.NOT_AUTHOR_NAMES.test(labelOf(e))) { bad = true; break }
     }
     if (!bad) found.push(el)
   }
@@ -176,7 +204,8 @@ SP.findArticle = function (doc) {
   if (!root) return null
 
   const collective = isCollective(doc)
-  const authorEls = collective ? [] : authorElements(root)
+  const col = columnOf(root)
+  const authorEls = collective ? [] : authorElements(root).filter((a) => !rightOf(col, a)) // a byline in a rail on the right is some other story's
 
   // the paragraphs, headings and quotes inside it, skipping containers that hold other blocks
   const BLOCKS = 'h1, h2, h3, h4, p, blockquote, li, figcaption'
@@ -187,8 +216,11 @@ SP.findArticle = function (doc) {
     if (!b.getClientRects().length) return false // hidden
     const t = b.textContent.trim()
     if (!t) return false
+    if (rightOf(col, b)) return false // a side rail ("most viewed"), not the article
     // a block that is (or sits in) a byline, or is a short "by ..." line, is the author's
-    const inAuthor = authorEls.some((a) => a.contains(b) || (b.contains(a) && t.length <= 200))
+    // (a block holding a byline is only the byline if there's little else in it: a sidebar story with a
+    // byline under its headline is a headline, not the author)
+    const inAuthor = authorEls.some((a) => a.contains(b) || (b.contains(a) && t.length <= 200 && t.length - a.textContent.trim().length <= 70))
     if (inAuthor || (!collective && /^by\s/i.test(t) && t.length < 80)) { authorBlocks.add(b); return true }
     // mostly link text: a headline pointing at another story, not this one
     if (linkShare(b) > 0.6) return false
